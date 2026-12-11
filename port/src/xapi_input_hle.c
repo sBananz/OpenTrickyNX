@@ -43,6 +43,8 @@
 
 #include "recomp/recomp_types.h"
 #include "controls.h"
+#include "live_press.h"
+#include "nv2a/nv2a_btnicons.h"         /* btnicons_menu_ab */
 
 #ifndef XBOX_GUEST_REGS_IN_CPU /* else CPU registers: xbox_guest_regs.h */
 extern __thread uint32_t g_eax;
@@ -165,14 +167,17 @@ static const struct { const char *name; WORD bit; int analog; } names[] = {
 
 /* Live presses from the diag port (`press A 150`): the tick each button is
  * held until. Written by the diag thread, read by the game's poll. */
-static volatile DWORD g_live_until[NNAMES];
+static volatile LONG g_live_until[NNAMES];
 
 int xinput_hle_press(const char *name, int ms)
 {
     unsigned k;
     for (k = 0; k < NNAMES; k++)
         if (!_stricmp(name, names[k].name)) {
-            g_live_until[k] = GetTickCount() + (DWORD)(ms > 0 ? ms : 150);
+            DWORD until = GetTickCount() + (DWORD)(ms > 0 ? ms : 150);
+            /* Zero means inactive; reserve it even across the tick wrap. */
+            if (!until) until = 1;
+            InterlockedExchange(&g_live_until[k], (LONG)until);
             return 1;
         }
     return 0;
@@ -212,9 +217,14 @@ static void autopress_into(hle_state_t *s)
     DWORD now = GetTickCount();
     int i;
     unsigned k;
-    for (k = 0; k < NNAMES; k++)
-        if ((LONG)(g_live_until[k] - now) > 0)
+    for (k = 0; k < NNAMES; k++) {
+        DWORD until = (DWORD)InterlockedCompareExchange(&g_live_until[k], 0, 0);
+        if (live_press_pending(until, now))
             autopress_hold(s, names[k].bit, names[k].analog);
+        else if (until)
+            /* Do not erase a new press arriving while this poll expires one. */
+            InterlockedCompareExchange(&g_live_until[k], 0, (LONG)until);
+    }
     if (!parsed) {
         const char *e = getenv("XBOX_INPUT_AUTOPRESS");
         parsed = 1;
@@ -324,6 +334,72 @@ void sub_00180997(void)   /* XInputGetCapabilities */
     hle_return(rc, 8);
 }
 
+/* Nintendo menu buttons (OT_MENU_AB, default on the Switch; nv2a_btnicons.h):
+ * the controller is read by position, so the game's A (confirm) is the
+ * Switch's B. In every menu A and B are swapped, so Switch A confirms and
+ * Switch B goes back: the front end, and in a race its pre-race screen
+ * (race state 1), the pause menu (gameplay frozen) and everything from the
+ * end of the race on (state 5+). While riding (states 2-4: start, countdown,
+ * race; not paused) nothing changes and every button stays where it was.
+ * When the swap turns on or off with A or B held, both stay released until
+ * the player lets go: the press that started a race, or ended one, must not
+ * arrive as the other button on the next screen. */
+#define APP_GLOBAL 0x001E3C7Cu
+/* GameState_ShouldSkipGameplayTick 0xAB170 (thiscall on InGameState, reads
+ * only): nonzero while the gameplay tick is frozen (pause, blocking overlay,
+ * lesson text). As fps_cap.c calls it. */
+void sub_000AB170(void);
+static int gameplay_frozen(uint32_t st)
+{
+    uint32_t sv[7] = { g_eax, g_ecx, g_edx, g_ebx, g_esi, g_edi, g_seh_ebp }, esp0 = g_esp;
+    int r;
+    g_ecx = st;
+    g_esp -= 4; MEM32(g_esp) = 0;          /* fake return address */
+    sub_000AB170();
+    r = (g_eax & 0xFFu) != 0;
+    g_esp = esp0;
+    g_eax = sv[0]; g_ecx = sv[1]; g_edx = sv[2]; g_ebx = sv[3]; g_esi = sv[4]; g_edi = sv[5]; g_seh_ebp = sv[6];
+    return r;
+}
+
+/* 1 while the player rides (buttons by position), 0 in any menu. */
+static int riding(void)
+{
+    uint32_t app = MEM32(APP_GLOBAL), st, vt, lvl, race, rs;
+    if (app < 0x1000u) return 0;
+    st = MEM32(app + 4u);
+    if (st < 0x1000u) return 0;
+    vt = MEM32(st);
+    if (vt < 0x1000u || MEM32(vt + 0x18u) != 0x000AB610u) return 0;   /* not InGameState: front end */
+    lvl = MEM32(app + 0x72Cu);
+    race = lvl >= 0x1000u ? MEM32(lvl + 0x1Cu) : 0;
+    if (race < 0x1000u) return 0;
+    rs = MEM32(race + 0x1Cu);              /* 1 PreRace, 2 StartRace, 3 Countdown, 4 Race, 5 EndRace... */
+    if (rs < 2u || rs > 4u) return 0;
+    return !gameplay_frozen(st);
+}
+
+static void menu_ab(int port, ControlsPad *cp)
+{
+    static int s_prev[NPORTS] = { -1, -1, -1, -1 };
+    static int s_block[NPORTS];
+    int swap;
+    BYTE t;
+    if (!btnicons_menu_ab() || port < 0 || port >= NPORTS) return;
+    swap = !riding();
+    if (swap != s_prev[port]) {
+        if (s_prev[port] >= 0 && (cp->analog[0] || cp->analog[1])) s_block[port] = 1;
+        if (port == 0 && s_prev[port] >= 0)
+            fprintf(stderr, "  [MENU_AB] %s\n", swap ?"menu: A confirm, B back" : "riding: buttons by position");
+        s_prev[port] = swap;
+    }
+    if (s_block[port]) {
+        if (cp->analog[0] || cp->analog[1]) { cp->analog[0] = cp->analog[1] = 0; return; }
+        s_block[port] = 0;
+    }
+    if (swap) { t = cp->analog[0]; cp->analog[0] = cp->analog[1]; cp->analog[1] = t; }
+}
+
 void sub_00180B89(void)   /* XInputGetState */
 {
     uint32_t h = MEM32(g_esp + 4), ps = MEM32(g_esp + 8);
@@ -336,6 +412,7 @@ void sub_00180B89(void)   /* XInputGetState */
         memset(&cp, 0, sizeof cp);
         if (host_input_enabled() && controls_read_pad((DWORD)port, &cp)) rc = 0;
         else g_pad_present[port] = 0;
+        menu_ab(port, &cp);             /* the controller only, before the keyboard */
         if (port == 0) {
             if (host_input_enabled()) controls_read_keyboard(&cp);
             rc = 0;

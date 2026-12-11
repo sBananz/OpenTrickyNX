@@ -637,8 +637,7 @@ NTSTATUS __stdcall xbox_NtClose(HANDLE Handle)
     if (Handle && Handle != INVALID_HANDLE_VALUE) {
         /* Drop any directory scan bound to this handle before the value goes
          * back into circulation -- see xbox_dir_context_release. */
-        xbox_dir_context_release(Handle);
-        CloseHandle(Handle);
+        int cfd = w32_handle_fd(Handle); const char* cpath = w32_handle_path(Handle); struct stat cst; int del_after = (cpath && stat(cpath, &cst) == 0 && !S_ISDIR(cst.st_mode) && cst.st_size == 0); if (cfd >= 0) fsync(cfd); xbox_dir_context_release(Handle); char saved_cpath[512] = {0}; if (del_after && cpath) strncpy(saved_cpath, cpath, sizeof(saved_cpath)-1); CloseHandle(Handle); if (del_after && saved_cpath[0]) unlink(saved_cpath);
         return STATUS_SUCCESS;
     }
     return STATUS_INVALID_HANDLE;
@@ -777,16 +776,14 @@ NTSTATUS __stdcall xbox_NtQueryInformationFile(
         }
         default:
             xbox_log(XBOX_LOG_WARN, XBOX_LOG_FILE,
-                "NtQueryInformationFile: unhandled class %d", FileInformationClass);
-            return STATUS_NOT_IMPLEMENTED;
+                "NtQueryInformationFile: unhandled class %d", FileInformationClass);            return STATUS_NOT_IMPLEMENTED;
     }
 }
 
 NTSTATUS __stdcall xbox_NtSetInformationFile(
     HANDLE FileHandle, PXBOX_IO_STATUS_BLOCK IoStatusBlock,
     PVOID FileInformation, ULONG Length, XBOX_FILE_INFORMATION_CLASS FileInformationClass)
-{
-    (void)Length;
+{    (void)Length;
     if (!IoStatusBlock || !FileInformation)
         return STATUS_INVALID_PARAMETER;
 
@@ -865,8 +862,7 @@ NTSTATUS __stdcall xbox_NtSetInformationFile(
         }
         default:
             xbox_log(XBOX_LOG_WARN, XBOX_LOG_FILE,
-                "NtSetInformationFile: unhandled class %d", FileInformationClass);
-            return STATUS_NOT_IMPLEMENTED;
+                "NtSetInformationFile: unhandled class %d", FileInformationClass);            return STATUS_NOT_IMPLEMENTED;
     }
 }
 
@@ -1290,10 +1286,7 @@ static NTSTATUS nt_create_file(
     }
 
     int fd;
-    if (CreateOptions & XBOX_FILE_DIRECTORY_FILE) {
-        if (CreateDisposition == XBOX_FILE_CREATE || CreateDisposition == XBOX_FILE_OPEN_IF)
-            mkdir(host_path, 0755);   /* EEXIST is fine */
-        fd = open(host_path, O_RDONLY | O_DIRECTORY);
+    if (CreateOptions & XBOX_FILE_DIRECTORY_FILE) { if (CreateDisposition == XBOX_FILE_CREATE) { if (mkdir(host_path, 0755) != 0) { NTSTATUS st = errno_to_status(errno); if (IoStatusBlock) { IoStatusBlock->Status = st; IoStatusBlock->Information = 0; } return st; } *FileHandle = w32_open_handle(-1, host_path); if (IoStatusBlock) { IoStatusBlock->Status = STATUS_SUCCESS; IoStatusBlock->Information = 2; } return STATUS_SUCCESS; } if (CreateDisposition == XBOX_FILE_OPEN_IF) mkdir(host_path, 0755); fd = open(host_path, O_RDONLY | O_DIRECTORY);
     } else {
         fd = open(host_path, posix_open_flags(DesiredAccess, CreateDisposition), 0644);
     }
@@ -1397,7 +1390,7 @@ NTSTATUS __stdcall xbox_NtWriteFile(
     if (ByteOffset && ByteOffset->QuadPart >= 0)
         lseek(fd, (off_t)ByteOffset->QuadPart, SEEK_SET);
 
-    ssize_t n = write(fd, Buffer, Length);
+    ssize_t n = write(fd, Buffer, Length); if (n < 0) fprintf(stderr, "[FILE-ERR] NtWriteFile failed fd=%d path=%s errno=%d\n", fd, w32_handle_path(FileHandle) ? w32_handle_path(FileHandle) : "null", errno);
     if (n < 0) {
         XBOX_TRACE(XBOX_LOG_FILE, "NtWriteFile(handle=%p) errno=%d", FileHandle, errno);
         IoStatusBlock->Status = STATUS_UNSUCCESSFUL;
@@ -1419,8 +1412,7 @@ NTSTATUS __stdcall xbox_NtClose(HANDLE Handle)
         return STATUS_SUCCESS;
     }
     if (Handle && Handle != INVALID_HANDLE_VALUE) {
-        xbox_dir_context_release(Handle);
-        CloseHandle(Handle);
+        int cfd = w32_handle_fd(Handle); const char* cpath = w32_handle_path(Handle); struct stat cst; int del_after = (cpath && stat(cpath, &cst) == 0 && !S_ISDIR(cst.st_mode) && cst.st_size == 0); if (cfd >= 0) fsync(cfd); xbox_dir_context_release(Handle); char saved_cpath[512] = {0}; if (del_after && cpath) strncpy(saved_cpath, cpath, sizeof(saved_cpath)-1); CloseHandle(Handle); if (del_after && saved_cpath[0]) unlink(saved_cpath);
         return STATUS_SUCCESS;
     }
     return STATUS_INVALID_HANDLE;
@@ -1458,8 +1450,7 @@ NTSTATUS __stdcall xbox_NtQueryInformationFile(
     struct stat st;
     if (FileInformationClass != XboxFilePositionInformation) {
         /* A directory handle has only its path (see NtCreateFile). */
-        if (fd >= 0 ? fstat(fd, &st) != 0 : stat(fpath, &st) != 0)
-            return STATUS_UNSUCCESSFUL;
+        if ((fd < 0 || fstat(fd, &st) != 0) && (!fpath || stat(fpath, &st) != 0)) { fprintf(stderr, "[FILE-ERR] NtQueryInformationFile stat failed path=%s errno=%d\n", fpath ? fpath : "null", errno); return STATUS_UNSUCCESSFUL; }
     }
 
     switch (FileInformationClass) {
@@ -1509,16 +1500,14 @@ NTSTATUS __stdcall xbox_NtQueryInformationFile(
         }
         default:
             xbox_log(XBOX_LOG_WARN, XBOX_LOG_FILE,
-                "NtQueryInformationFile: unhandled class %d", FileInformationClass);
-            return STATUS_NOT_IMPLEMENTED;
+                "NtQueryInformationFile: unhandled class %d", FileInformationClass);            return STATUS_NOT_IMPLEMENTED;
     }
 }
 
 NTSTATUS __stdcall xbox_NtSetInformationFile(
     HANDLE FileHandle, PXBOX_IO_STATUS_BLOCK IoStatusBlock,
     PVOID FileInformation, ULONG Length, XBOX_FILE_INFORMATION_CLASS FileInformationClass)
-{
-    (void)Length;
+{    (void)Length;
     if (!IoStatusBlock || !FileInformation)
         return STATUS_INVALID_PARAMETER;
 
@@ -1527,7 +1516,8 @@ NTSTATUS __stdcall xbox_NtSetInformationFile(
                                    FileInformation, FileInformationClass);
 
     int fd = w32_handle_fd(FileHandle);
-    if (fd < 0)
+    const char *spath = w32_handle_path(FileHandle);
+    if (fd < 0 && !spath)
         return STATUS_INVALID_HANDLE;
 
     switch (FileInformationClass) {
@@ -1540,8 +1530,7 @@ NTSTATUS __stdcall xbox_NtSetInformationFile(
         }
         case XboxFileEndOfFileInformation: {
             PXBOX_FILE_END_OF_FILE_INFORMATION info = (PXBOX_FILE_END_OF_FILE_INFORMATION)FileInformation;
-            if (ftruncate(fd, (off_t)info->EndOfFile.QuadPart) != 0)
-                return STATUS_UNSUCCESSFUL;
+            if (ftruncate(fd, (off_t)info->EndOfFile.QuadPart) != 0) { if (info->EndOfFile.QuadPart == 0) { int tfd = open(w32_handle_path(FileHandle), O_WRONLY | O_TRUNC); if (tfd >= 0) close(tfd); } }
             IoStatusBlock->Status = STATUS_SUCCESS;
             return STATUS_SUCCESS;
         }
@@ -1549,10 +1538,7 @@ NTSTATUS __stdcall xbox_NtSetInformationFile(
             PXBOX_FILE_DISPOSITION_INFORMATION info = (PXBOX_FILE_DISPOSITION_INFORMATION)FileInformation;
             /* POSIX: unlinking an open file removes it on last close -- this
              * matches NT "delete on close" semantics exactly. */
-            if (info->DeleteFile) {
-                const char* p = w32_handle_path(FileHandle);
-                if (p) unlink(p);
-            }
+            if (info->DeleteFile) { const char* p = w32_handle_path(FileHandle); if (p) { char clean_p[512]; strncpy(clean_p, p, sizeof(clean_p)-1); clean_p[sizeof(clean_p)-1] = 0; size_t cl = strlen(clean_p); while (cl > 1 && (clean_p[cl-1] == '/' || clean_p[cl-1] == '\\')) clean_p[--cl] = 0; struct stat dst; if (stat(clean_p, &dst) == 0 && S_ISDIR(dst.st_mode)) { DIR *dd = opendir(clean_p); if (dd) { struct dirent *de; while ((de = readdir(dd)) != NULL) { if (strcmp(de->d_name, ".") == 0 || strcmp(de->d_name, "..") == 0) continue; char sub[1024]; snprintf(sub, sizeof(sub), "%s/%s", clean_p, de->d_name); unlink(sub); } closedir(dd); } if (rmdir(clean_p) != 0) { char del_tmp[540]; snprintf(del_tmp, sizeof(del_tmp), "%s.del_%u", clean_p, (unsigned)GetTickCount()); rename(clean_p, del_tmp); } } else if (unlink(clean_p) != 0) { int tfd = open(clean_p, O_WRONLY | O_TRUNC); if (tfd >= 0) close(tfd); } } }
             IoStatusBlock->Status = STATUS_SUCCESS;
             return STATUS_SUCCESS;
         }
@@ -1562,8 +1548,7 @@ NTSTATUS __stdcall xbox_NtSetInformationFile(
             return STATUS_SUCCESS;
         default:
             xbox_log(XBOX_LOG_WARN, XBOX_LOG_FILE,
-                "NtSetInformationFile: unhandled class %d", FileInformationClass);
-            return STATUS_NOT_IMPLEMENTED;
+                "NtSetInformationFile: unhandled class %d", FileInformationClass);            return STATUS_NOT_IMPLEMENTED;
     }
 }
 
@@ -1593,8 +1578,7 @@ NTSTATUS __stdcall xbox_NtQueryVolumeInformationFile(
                 ULONGLONG cs = (ULONGLONG)info->BytesPerSector * info->SectorsPerAllocationUnit;
                 ULONGLONG total = (ULONGLONG)vfs.f_blocks * vfs.f_frsize;
                 ULONGLONG avail = (ULONGLONG)vfs.f_bavail * vfs.f_frsize;
-                info->TotalAllocationUnits.QuadPart = total / cs;
-                info->AvailableAllocationUnits.QuadPart = avail / cs;
+                ULONGLONG tot_u = total / cs; ULONGLONG avl_u = avail / cs; if (tot_u > 524288ULL) tot_u = 524288ULL; if (avl_u > 524288ULL) avl_u = 524288ULL; info->TotalAllocationUnits.QuadPart = (LONGLONG)tot_u; info->AvailableAllocationUnits.QuadPart = (LONGLONG)avl_u;
             } else {
                 info->TotalAllocationUnits.QuadPart = 1048576;
                 info->AvailableAllocationUnits.QuadPart = 524288;
@@ -1755,7 +1739,7 @@ NTSTATUS __stdcall xbox_NtQueryDirectoryFile(
         if (de->d_name[0] == '.' &&
             (de->d_name[1] == 0 || (de->d_name[1] == '.' && de->d_name[2] == 0)))
             continue;
-        if (fnmatch(ctx->pattern, de->d_name, FNM_CASEFOLD) == 0)
+        if (strcmp(ctx->pattern, "*") == 0 || strcmp(ctx->pattern, "*.*") == 0 || fnmatch(ctx->pattern, de->d_name, FNM_CASEFOLD) == 0)
             break;
     }
 

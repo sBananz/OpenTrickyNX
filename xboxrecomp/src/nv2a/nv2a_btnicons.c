@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #include "nv2a_btnicons.h"
 
 #define BCDEC_IMPLEMENTATION
@@ -44,7 +45,7 @@
 #define PS2_ORIGINAL_READY 0
 #endif
 
-enum { MODE_OFF, MODE_MODERN, MODE_PS, MODE_DEBUG, MODE_PS2 };   /* new modes go last: their numbers are compared elsewhere */
+enum { MODE_OFF, MODE_MODERN, MODE_PS, MODE_DEBUG, MODE_PS2, MODE_NX };   /* new modes go last: their numbers are compared elsewhere */
 enum { B_A, B_B, B_X, B_Y, B_WHITE, B_BLACK, B_LT, B_RT, B_BACK, B_START,
        B_DLEFT, B_DRIGHT, B_DUP, B_DDOWN, B_DPAD, B_LSTICK, B_RSTICK, B_COUNT };
 
@@ -235,8 +236,13 @@ int btnicons_on(void)
     if (g_mode < 0) {
         const char *e = getenv("XBOX_BUTTON_ICONS");
         g_mode = MODE_OFF;                  /* unset or "0": test runs only */
+#ifdef __SWITCH__
+        /* the Switch: its own buttons, unless another style is asked for */
+        if (!e || !e[0] || !_stricmp(e, "auto")) e = "nintendo";
+#endif
         if (e && e[0] && strcmp(e, "0")) {
-            if (!_stricmp(e, "playstation") || !_stricmp(e, "ps")) g_mode = MODE_PS;
+            if (!_stricmp(e, "nintendo") || !_stricmp(e, "switch")) g_mode = MODE_NX;
+            else if (!_stricmp(e, "playstation") || !_stricmp(e, "ps")) g_mode = MODE_PS;
             else if (!_stricmp(e, "ps2")) g_mode = PS2_ORIGINAL_READY ? MODE_PS2 : MODE_MODERN;
             else if (!_stricmp(e, "debug")) g_mode = MODE_DEBUG;
             else g_mode = MODE_MODERN;      /* "modern", "auto", or a value no longer known */
@@ -248,7 +254,7 @@ int btnicons_on(void)
         if (g_mode != MODE_OFF)
             fprintf(stderr, "[BTNICONS] mode %s\n",
                     g_mode == MODE_MODERN ? "modern" : g_mode == MODE_PS ? "playstation" :
-                    g_mode == MODE_PS2 ? "ps2" : "debug");
+                    g_mode == MODE_PS2 ? "ps2" : g_mode == MODE_NX ? "nintendo" : "debug");
     }
     return g_mode != MODE_OFF;
 }
@@ -258,7 +264,8 @@ int btnicons_wide_bumpers(void)
     static int s_wide = -1;
     if (s_wide < 0) {               /* XBOX_FIX_BUMPERS_WIDE=0: the Duke glyphs' size (comparisons) */
         const char *e = getenv("XBOX_FIX_BUMPERS_WIDE");
-        s_wide = btnicons_on() && (g_mode == MODE_MODERN || g_mode == MODE_PS) && !(e && e[0] == '0');
+        s_wide = btnicons_on() && (g_mode == MODE_MODERN || g_mode == MODE_PS || g_mode == MODE_NX)
+                 && !(e && e[0] == '0');
     }
     return s_wide;
 }
@@ -442,11 +449,300 @@ static Img g_cfg;
 static int pad_smooth(void);
 static void smooth(Img *im);
 
+/* ── Nintendo Switch style (MODE_NX): drawn here ──────────────────────────
+ *
+ * No picture files: every icon is drawn in code, in the style of the
+ * Switch's own prompts -- dark round face buttons with white letters, dark
+ * rounded L / R and ZL / ZR, - and + in dark circles, a grey D-pad and
+ * grey sticks (they sit on the replay help's dark panel, as lighten_body
+ * says for the other styles). It needs no PNG decoder, so the Switch build,
+ * which has no WIC, gets icons too.
+ *
+ * Which Switch button each Xbox glyph names: the controller is read by
+ * position (ot_pad.c), so in game Xbox A (bottom) = Switch B, B = A,
+ * X = Y, Y = X, White = L, Black = R, LT = ZL, RT = ZR, Back = -, Start = +.
+ * In the menus' atlas (fe_1) and the race menus' (hudgame: pause, results,
+ * replay help), A and B are drawn as A and B when the menus take the
+ * Nintendo buttons (btnicons_menu_ab(): A confirm, B back; xapi_input_hle.c
+ * swaps them everywhere but while riding). The trick HUD (hudtrick) and the
+ * loading screens keep them by position. */
+enum { NXK_CIRCLE, NXK_RRECT, NXK_DPAD, NXK_STICK };
+typedef struct { float x0, y0, x1, y1; } NxSeg;
+#define NX_MAXSEG 32
+typedef struct { NxSeg s[NX_MAXSEG]; int n; float w; } NxGlyph;   /* unit height, width w */
+
+static void nxg_line(NxGlyph *g, float x0, float y0, float x1, float y1)
+{
+    if (g->n < NX_MAXSEG) { NxSeg *s = &g->s[g->n++]; s->x0 = x0; s->y0 = y0; s->x1 = x1; s->y1 = y1; }
+}
+
+/* A half-round bowl bulging right: from (x, cy - r) round to (x, cy + r). */
+static void nxg_bowl(NxGlyph *g, float x, float cy, float r)
+{
+    int i;
+    float px = x, py = cy - r;
+    for (i = 1; i <= 8; i++) {
+        float a = -1.5707963f + 3.1415927f * i / 8, qx = x + r * cosf(a), qy = cy + r * sinf(a);
+        nxg_line(g, px, py, qx, qy);
+        px = qx; py = qy;
+    }
+}
+
+static void nx_glyph(NxGlyph *g, char c)
+{
+    memset(g, 0, sizeof *g);
+    switch (c) {
+    case 'A':
+        nxg_line(g, 0.0f, 1.0f, 0.43f, 0.0f); nxg_line(g, 0.43f, 0.0f, 0.86f, 1.0f);
+        nxg_line(g, 0.17f, 0.66f, 0.69f, 0.66f);
+        g->w = 0.86f; break;
+    case 'B':
+        nxg_line(g, 0.0f, 0.0f, 0.0f, 1.0f);
+        nxg_line(g, 0.0f, 0.0f, 0.42f, 0.0f); nxg_bowl(g, 0.42f, 0.24f, 0.24f); nxg_line(g, 0.42f, 0.48f, 0.0f, 0.48f);
+        nxg_line(g, 0.0f, 0.48f, 0.46f, 0.48f); nxg_bowl(g, 0.46f, 0.74f, 0.26f); nxg_line(g, 0.46f, 1.0f, 0.0f, 1.0f);
+        g->w = 0.72f; break;
+    case 'X':
+        nxg_line(g, 0.0f, 0.0f, 0.8f, 1.0f); nxg_line(g, 0.8f, 0.0f, 0.0f, 1.0f);
+        g->w = 0.8f; break;
+    case 'Y':
+        nxg_line(g, 0.0f, 0.0f, 0.41f, 0.5f); nxg_line(g, 0.82f, 0.0f, 0.41f, 0.5f);
+        nxg_line(g, 0.41f, 0.5f, 0.41f, 1.0f);
+        g->w = 0.82f; break;
+    case 'L':
+        nxg_line(g, 0.0f, 0.0f, 0.0f, 1.0f); nxg_line(g, 0.0f, 1.0f, 0.6f, 1.0f);
+        g->w = 0.6f; break;
+    case 'R':
+        nxg_line(g, 0.0f, 0.0f, 0.0f, 1.0f);
+        nxg_line(g, 0.0f, 0.0f, 0.42f, 0.0f); nxg_bowl(g, 0.42f, 0.26f, 0.26f); nxg_line(g, 0.42f, 0.52f, 0.0f, 0.52f);
+        nxg_line(g, 0.3f, 0.52f, 0.74f, 1.0f);
+        g->w = 0.74f; break;
+    case 'Z':
+        nxg_line(g, 0.0f, 0.0f, 0.7f, 0.0f); nxg_line(g, 0.7f, 0.0f, 0.0f, 1.0f); nxg_line(g, 0.0f, 1.0f, 0.7f, 1.0f);
+        g->w = 0.7f; break;
+    default:
+        g->w = 0.5f; break;
+    }
+}
+
+typedef struct {
+    int kind, w, h;             /* canvas, pixels */
+    float bw, bh, r, rim;       /* body: size (circle: bw = diameter), corner radius, rim width */
+    const char *text;           /* letters (up to 2), white, centred */
+    float th, stroke;           /* letter height and stroke width */
+    char sym;                   /* '+' or '-' instead of letters */
+    int arm;                    /* D-pad: -1 all four arrows, 0 right, 1 left, 2 up, 3 down */
+} NxIcon;
+
+static float nx_seg_dist(float px, float py, const NxSeg *s)
+{
+    float dx = s->x1 - s->x0, dy = s->y1 - s->y0, l2 = dx * dx + dy * dy, t;
+    t = l2 > 0 ? ((px - s->x0) * dx + (py - s->y0) * dy) / l2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    dx = px - (s->x0 + t * dx); dy = py - (s->y0 + t * dy);
+    return sqrtf(dx * dx + dy * dy);
+}
+
+/* Signed distance to a rounded box centred on (cx, cy), half size hw x hh. */
+static float nx_rbox(float px, float py, float cx, float cy, float hw, float hh, float r)
+{
+    float qx = fabsf(px - cx) - hw + r, qy = fabsf(py - cy) - hh + r;
+    float ox = qx > 0 ? qx : 0, oy = qy > 0 ? qy : 0;
+    float in = qx > qy ? qx : qy;
+    return sqrtf(ox * ox + oy * oy) + (in < 0 ? in : 0) - r;
+}
+
+static int nx_in_tri(float px, float py, const float t[6])
+{
+    float d1 = (px - t[2]) * (t[1] - t[3]) - (t[0] - t[2]) * (py - t[3]);
+    float d2 = (px - t[4]) * (t[3] - t[5]) - (t[2] - t[4]) * (py - t[5]);
+    float d3 = (px - t[0]) * (t[5] - t[1]) - (t[4] - t[0]) * (py - t[1]);
+    int neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
+    return !(neg && pos);
+}
+
+/* The letters of `text` laid out centred on (cx, cy), in canvas pixels. */
+typedef struct { NxSeg s[NX_MAXSEG * 2]; int n; } NxText;
+static void nx_layout(NxText *o, const char *text, float cx, float cy, float th)
+{
+    NxGlyph g[2];
+    int i, k, n = 0;
+    float total = 0, gap = 0.22f, x;
+    o->n = 0;
+    for (i = 0; text && text[i] && i < 2; i++, n++) { nx_glyph(&g[i], text[i]); total += g[i].w; }
+    if (!n) return;
+    total += gap * (n - 1);
+    x = cx - total * th * 0.5f;
+    for (i = 0; i < n; i++) {
+        for (k = 0; k < g[i].n && o->n < NX_MAXSEG * 2; k++) {
+            NxSeg *s = &o->s[o->n++];
+            s->x0 = x + g[i].s[k].x0 * th; s->y0 = cy - th * 0.5f + g[i].s[k].y0 * th;
+            s->x1 = x + g[i].s[k].x1 * th; s->y1 = cy - th * 0.5f + g[i].s[k].y1 * th;
+        }
+        x += (g[i].w + gap) * th;
+    }
+}
+
+/* One sample point: 1 and its colour when inside the icon, else 0. */
+static int nx_sample(const NxIcon *ic, const NxText *tx, const float (*tri)[6], int ntri,
+                     float px, float py, uint8_t rgb[3])
+{
+    static const uint8_t fill[3] = { 0x2B, 0x2B, 0x2E }, grey[3] = { 0x5F, 0x61, 0x69 };
+    static const uint8_t rim[3] = { 0xA8, 0xA8, 0xAC }, ink[3] = { 0xF4, 0xF4, 0xF4 };
+    static const uint8_t dish[3] = { 0x3C, 0x3E, 0x44 };
+    float cx = ic->w * 0.5f, cy = ic->h * 0.5f, d;
+    int k;
+    switch (ic->kind) {
+    case NXK_CIRCLE: case NXK_STICK:
+        d = sqrtf((px - cx) * (px - cx) + (py - cy) * (py - cy)) - ic->bw * 0.5f;
+        break;
+    case NXK_DPAD: {
+        float a = nx_rbox(px, py, cx, cy, ic->bw * 0.5f, ic->bh * 0.5f, ic->r);
+        float b = nx_rbox(px, py, cx, cy, ic->bh * 0.5f, ic->bw * 0.5f, ic->r);
+        d = a < b ? a : b;
+        break;
+    }
+    default:
+        d = nx_rbox(px, py, cx, cy, ic->bw * 0.5f, ic->bh * 0.5f, ic->r);
+        break;
+    }
+    if (d > 0) return 0;
+    for (k = 0; k < ntri; k++)
+        if (nx_in_tri(px, py, tri[k])) { memcpy(rgb, ink, 3); return 1; }
+    for (k = 0; k < tx->n; k++)
+        if (nx_seg_dist(px, py, &tx->s[k]) <= ic->stroke * 0.5f) { memcpy(rgb, ink, 3); return 1; }
+    if (ic->sym) {
+        float hl = ic->bw * 0.26f, ht = ic->stroke * 0.5f;
+        if (fabsf(py - cy) <= ht && fabsf(px - cx) <= hl) { memcpy(rgb, ink, 3); return 1; }
+        if (ic->sym == '+' && fabsf(px - cx) <= ht && fabsf(py - cy) <= hl) { memcpy(rgb, ink, 3); return 1; }
+    }
+    if (ic->kind == NXK_STICK) {                    /* the stick's dished top: a darker ring */
+        float rr = sqrtf((px - cx) * (px - cx) + (py - cy) * (py - cy));
+        if (fabsf(rr - ic->bw * 0.36f) <= ic->rim * 0.6f) { memcpy(rgb, dish, 3); return 1; }
+    }
+    memcpy(rgb, d > -ic->rim ? rim : (ic->kind == NXK_DPAD || ic->kind == NXK_STICK) ? grey : fill, 3);
+    return 1;
+}
+
+/* The icon into a new straight-alpha RGBA image, 4 x 4 samples per pixel. */
+static int nx_paint(const NxIcon *ic, Img *out)
+{
+    NxText tx;
+    float tri[4][6];
+    int ntri = 0, x, y, i, j, k;
+    const int SS = 4;
+    out->w = ic->w; out->h = ic->h;
+    out->rgba = (uint8_t *)calloc((size_t)ic->w * ic->h, 4);
+    if (!out->rgba) return 0;
+    nx_layout(&tx, ic->text, ic->w * 0.5f, ic->h * 0.5f, ic->th);
+    if (ic->kind == NXK_DPAD) {                     /* arrows on the arms, pointing out */
+        float cx = ic->w * 0.5f, cy = ic->h * 0.5f, reach = ic->bw * 0.5f, half = ic->bh * 0.5f;
+        int big = ic->arm >= 0;
+        float tip = reach - (big ? 8.0f : 10.0f), base = tip - half * (big ? 1.1f : 0.8f);
+        float wd = half * (big ? 0.62f : 0.45f);
+        for (k = 0; k < 4; k++) {
+            float *t = tri[ntri];
+            if (big && ic->arm != k) continue;
+            switch (k) {
+            case 0: t[0] = cx + tip; t[1] = cy; t[2] = cx + base; t[3] = cy - wd; t[4] = cx + base; t[5] = cy + wd; break;
+            case 1: t[0] = cx - tip; t[1] = cy; t[2] = cx - base; t[3] = cy - wd; t[4] = cx - base; t[5] = cy + wd; break;
+            case 2: t[0] = cx; t[1] = cy - tip; t[2] = cx - wd; t[3] = cy - base; t[4] = cx + wd; t[5] = cy - base; break;
+            default: t[0] = cx; t[1] = cy + tip; t[2] = cx - wd; t[3] = cy + base; t[4] = cx + wd; t[5] = cy + base; break;
+            }
+            ntri++;
+        }
+    }
+    for (y = 0; y < ic->h; y++)
+        for (x = 0; x < ic->w; x++) {
+            float acc[3] = { 0, 0, 0 };
+            int n = 0;
+            uint8_t *p = out->rgba + ((size_t)y * ic->w + x) * 4;
+            for (j = 0; j < SS; j++)
+                for (i = 0; i < SS; i++) {
+                    uint8_t c[3];
+                    if (!nx_sample(ic, &tx, (const float (*)[6])tri, ntri, x + (i + 0.5f) / SS, y + (j + 0.5f) / SS, c))
+                        continue;
+                    acc[0] += c[0]; acc[1] += c[1]; acc[2] += c[2];
+                    n++;
+                }
+            if (!n) continue;
+            p[0] = (uint8_t)(acc[0] / n + 0.5f);
+            p[1] = (uint8_t)(acc[1] / n + 0.5f);
+            p[2] = (uint8_t)(acc[2] / n + 0.5f);
+            p[3] = (uint8_t)(255 * n / (SS * SS));
+        }
+    return 1;
+}
+
+static void nx_face(Img *out, const char *letter)
+{
+    NxIcon ic = { NXK_CIRCLE, 112, 112, 104, 104, 0, 5, letter, 52, 11, 0, -1 };
+    nx_paint(&ic, out);
+}
+
+int btnicons_menu_ab(void)
+{
+    static int on = -1;
+    if (on < 0) {
+        const char *e = getenv("OT_MENU_AB");
+#ifdef __SWITCH__
+        on = !(e && e[0] == '0');
+#else
+        on = e && e[0] == '1';
+#endif
+    }
+    return on;
+}
+
+static Img g_nx_menu[2];                        /* fe_1's A and B, as the menus take them */
+
+static void nx_load(void)
+{
+    static const char *const face[4] = { "B", "A", "Y", "X" };   /* Xbox A B X Y, by position */
+    NxIcon lr = { NXK_RRECT, 148, 88, 142, 82, 28, 5, NULL, 50, 11, 0, -1 };
+    NxIcon zt = { NXK_RRECT, 140, 104, 134, 98, 30, 5, NULL, 50, 10, 0, -1 };
+    NxIcon pm = { NXK_CIRCLE, 100, 100, 92, 92, 0, 5, NULL, 0, 11, 0, -1 };
+    NxIcon dp = { NXK_DPAD, 132, 132, 126, 46, 10, 4, NULL, 0, 0, 0, -1 };
+    NxIcon st = { NXK_STICK, 124, 124, 118, 118, 0, 4, NULL, 42, 9, 0, -1 };
+    int b;
+    for (b = 0; b < 4; b++) nx_face(&g_icon[B_A + b], face[b]);
+    lr.text = "L"; nx_paint(&lr, &g_icon[B_WHITE]);
+    lr.text = "R"; nx_paint(&lr, &g_icon[B_BLACK]);
+    zt.text = "ZL"; nx_paint(&zt, &g_icon[B_LT]);
+    zt.text = "ZR"; nx_paint(&zt, &g_icon[B_RT]);
+    pm.sym = '-'; nx_paint(&pm, &g_icon[B_BACK]);
+    pm.sym = '+'; nx_paint(&pm, &g_icon[B_START]);
+    dp.arm = 0; nx_paint(&dp, &g_icon[B_DRIGHT]);
+    dp.arm = 1; nx_paint(&dp, &g_icon[B_DLEFT]);
+    dp.arm = 2; nx_paint(&dp, &g_icon[B_DUP]);
+    dp.arm = 3; nx_paint(&dp, &g_icon[B_DDOWN]);
+    dp.arm = -1; nx_paint(&dp, &g_icon[B_DPAD]);
+    st.text = "L"; nx_paint(&st, &g_icon[B_LSTICK]);
+    st.text = "R"; nx_paint(&st, &g_icon[B_RSTICK]);
+    if (btnicons_menu_ab()) {
+        nx_face(&g_nx_menu[0], "A");
+        nx_face(&g_nx_menu[1], "B");
+    }
+    fprintf(stderr, "[BTNICONS] nintendo: icons drawn; menus %s\n",
+            btnicons_menu_ab() ? "A confirm, B back (OT_MENU_AB=1)" : "by position, as in game (OT_MENU_AB=0)");
+}
+
+/* The drawing for a glyph of an atlas: in the Nintendo style the menus' A
+ * and B (front end and race menus) follow the menus' buttons. */
+static const Img *icon_for(const Atlas *a, int button)
+{
+    if (g_mode == MODE_NX && (a->slots == k_fe1 || !strcmp(a->name, "hudgame"))
+        && (button == B_A || button == B_B)
+        && g_nx_menu[button - B_A].rgba)
+        return &g_nx_menu[button - B_A];
+    return &g_icon[button];
+}
+
 static void load_icons(void)
 {
     int b, pad = g_mode == MODE_PS ? 1 : 0;
     g_icons_loaded = 1;
     if (g_mode == MODE_DEBUG) return;
+    if (g_mode == MODE_NX) { nx_load(); return; }
     if (cfg_res()) {
         if (!load_res(cfg_res(), &g_cfg) || g_cfg.w != CFG_W * SCALE || g_cfg.h != CFG_H * SCALE) {
             fprintf(stderr, "[BTNICONS] picture %s missing or not %dx%d: Configure Controller keeps the Duke\n",
@@ -983,7 +1279,7 @@ static IDirect3DTexture8 *compose(const Atlas *a, const uint8_t *src, uint32_t w
                      (int)((u->u1 - u->u0) * sc), (int)((u->v1 - u->v0) * sc), 0x00000000u);
             continue;
         }
-        if (!g_icon[sl->button].rgba) continue;              /* drawing missing: keep the glyph */
+        if (!icon_for(a, sl->button)->rgba) continue;       /* drawing missing: keep the glyph */
         fill(pix, (int)W, x0, y0, cw, ch, 0x00000000u);
         in = slot_inset(sl->button);
         if (a->slots == k_hud1 && (sl->button == B_WHITE || sl->button == B_BLACK) && btnicons_wide_bumpers()) {
@@ -1002,7 +1298,7 @@ static IDirect3DTexture8 *compose(const Atlas *a, const uint8_t *src, uint32_t w
         if (sl->button > B_START || !glyph_body(src, (int)w, (int)h, sl, &cx, &cy)) cx = cy = -1.0f;
         else if (a->slots == k_fe1 && sl->button <= B_Y)   /* menus: faces on the text line (FE1_FACES_DY) */
             cy = sl->y + in + (sl->h - 2 * in) * 0.5f + FE1_FACES_DY;
-        draw_icon(pix, (int)W, &g_icon[sl->button], (sl->x + in) * sc, (sl->y + in) * sc,
+        draw_icon(pix, (int)W, icon_for(a, sl->button), (sl->x + in) * sc, (sl->y + in) * sc,
                   (sl->w - 2 * in - sl->trim_r) * sc, (sl->h - 2 * in) * sc,
                   cx < 0 ? -1.0f : cx * sc, cy * sc,
                   sl->button == B_WHITE || sl->button == B_BLACK || sl->button == B_LT || sl->button == B_RT,

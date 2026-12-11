@@ -79,7 +79,7 @@ static const SettingChoice k_launcher_sounds[] = {
 /* Same order as XBOX_BUTTON_ICONS's names (launcher.c k_icons_name). */
 static const SettingChoice k_button_style[] = {
     { "auto", "Auto" }, { "modern", "Xbox modern" }, { "playstation", "PlayStation modern" },
-    { "ps2", "PS2 original" },
+    { "ps2", "PS2 original" }, { "nintendo", "Nintendo Switch" },
 };
 /* Same order as PAD_* (controls.h). */
 static const SettingChoice k_pad[] = {

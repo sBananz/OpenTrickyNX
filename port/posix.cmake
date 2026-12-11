@@ -71,6 +71,7 @@ set(GAME_SOURCES
     src/recomp_manual.c
     src/pass_tags.c
     src/fps_cap.c
+    src/fps30.c
     src/aspect.c
     src/drawdist.c
     src/terrain_seams.c
@@ -141,6 +142,10 @@ target_compile_options(ssx_host PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/sr
                                         -Werror=implicit-function-declaration)
 # WCHAR is wchar_t in host code, as on Windows (xbox_winnt.h).
 target_compile_definitions(ssx_host PRIVATE XBOX_HOST_WCHAR=1)
+# fps30.c: the 30 Hz presentation grid of the Vulkan renderer (vkd_set_present_hz).
+if(XBOX_VULKAN)
+    target_compile_definitions(ssx_host PRIVATE OT_VK_PACE=1)
+endif()
 set(SSX_STUB_SOURCES "")
 if(SSX_STUB_GEN AND NOT RECOMP_GEN_SOURCES)
     set(SSX_STUB_C "${CMAKE_BINARY_DIR}/stub_gen/stubs.c")

@@ -62,7 +62,14 @@ int aspect_menus_parse(const char *s, int fallback)
 
 void aspect_set_menus(int chosen)
 {
-    int m = aspect_menus_parse(getenv("XBOX_WIDE_MENUS"), chosen);
+    const char *e = getenv("XBOX_WIDE_MENUS");
+    int m;
+#ifdef __SWITCH__
+    /* The Switch: the title's own widescreen menus (16:9) unless
+     * XBOX_WIDE_MENUS (SSX Tricky env.txt) asks for 4:3 or 0 (stretched). */
+    if (!e || !e[0]) e = "16:9";
+#endif
+    m = aspect_menus_parse(e, chosen);
     g_aspect_menus43 = m == ASPECT_MENUS_43;
 }
 

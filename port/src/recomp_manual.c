@@ -36,6 +36,7 @@
 #include "netplay/np_net.h"
 #include "netplay/np_racebench.h"
 #include "fps_cap.h"
+#include "fps30.h"
 #include "aspect.h"
 #include "drawdist.h"
 #include "hud_anchor.h"
@@ -189,10 +190,32 @@ void hook_lockrect_0016B1C0(void)
     }
 }
 
+static recomp_func_t lookup_chain(uint32_t xbox_va, int after_fps30);
+
 recomp_func_t recomp_lookup_manual(uint32_t xbox_va)
+{
+    return lookup_chain(xbox_va, 0);
+}
+
+/* The rest of the chain, for fps30.c's hooks to call on. */
+recomp_func_t recomp_lookup_manual_after_fps30(uint32_t xbox_va)
+{
+    return lookup_chain(xbox_va, 1);
+}
+
+static recomp_func_t lookup_chain(uint32_t xbox_va, int after_fps30)
 {
     /* Xbox D3D8 IDirect3DSurface8::LockRect -- see the note above. */
     if (xbox_va == 0x0016B1C0u) return hook_lockrect_0016B1C0;
+
+    /* Races at a steady 30 FPS, logic at 60 Hz (OT_FPS30, the Switch's
+     * default; see fps30.h) -- outermost on the race render and tick: its
+     * hooks call the rest of this chain (perf, ticktrace, fps_cap). Off, none
+     * is handed out. */
+    if (g_fps30_on && !after_fps30) {
+        recomp_func_t fn = fps30_lookup(xbox_va);
+        if (fn) return fn;
+    }
 
     /* Render-pass tag hooks, only when XBOX_PASS_TAGS is on --
      * off, the original path is untouched (see pass_tags.h). */

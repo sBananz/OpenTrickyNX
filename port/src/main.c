@@ -100,6 +100,7 @@ void fork_riderlist_note(uint32_t kind, uint32_t race, uint32_t tick, uint32_t r
     fflush(stderr);
 }
 #include "fps_cap.h"
+#include "fps30.h"
 #include "aspect.h"
 #include "drawdist.h"
 #include "terrain_seams.h"
@@ -1062,6 +1063,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
      * through the launcher just above). 60 by default, and then
      * recomp_lookup_manual() hands out none of its hooks. */
     fps_cap_init();
+    /* Races at a steady 30 FPS with the logic at 60 Hz (OT_FPS30): the
+     * Switch's default, so it runs smoothly on its stock clocks; off on PC.
+     * After fps_cap_init: a cap above 60 turns it off. */
+    fps30_init();
     /* Draw distance (XBOX_DRAW_DISTANCE, or DrawDistance in the
      * .ini through the launcher above). Original by default: no hook. */
     drawdist_init();

@@ -23,6 +23,9 @@
  *                                  the PS2 sizes and sampled nearest
  *                                  neighbour (auto in a build made with
  *                                  -DSSX_PS2_BUTTONS=OFF)
+ *                     nintendo     Nintendo Switch buttons (A B X Y by position:
+ *                                  Xbox A = Switch B ...; L R ZL ZR, - +), drawn in
+ *                                  code; the Switch's default ("auto" or unset there)
  *                     debug        each glyph rectangle filled with a bright
  *                                  colour and its number (table in the .c),
  *                                  to tell on screen which glyph is which
@@ -38,6 +41,12 @@
 
 /* 1 when icons replace the game's glyphs (reads the variable once). */
 int btnicons_on(void);
+
+/* 1 when the menus take the Nintendo buttons, A confirm and B back
+ * (OT_MENU_AB: default 1 on the Switch, 0 elsewhere): xapi_input_hle.c swaps
+ * A and B in the front end, and the Nintendo style draws the menus' A and B
+ * glyphs as A and B. The game itself keeps the buttons by position. */
+int btnicons_menu_ab(void);
 
 /* The modern bumpers (LB RB, L1 R1) are wider than tall, the Duke's White and
  * Black glyphs the other way round. In the modern and PlayStation styles the

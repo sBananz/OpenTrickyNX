@@ -264,8 +264,8 @@ static const char *const k_audioout_name[] = { "auto", "stereo", "5.1" };
 /* Draw distance, as DrawDistance and XBOX_DRAW_DISTANCE name them. */
 static const char *const k_drawdist_name[] = { "original", "far", "max" };
 /* Button style, as ButtonIcons and XBOX_BUTTON_ICONS name them (nv2a_btnicons.h). */
-static const char *const k_icons_name[] = { "auto", "modern", "playstation", "ps2" };
-#define N_ICONS 4
+static const char *const k_icons_name[] = { "auto", "modern", "playstation", "ps2", "nintendo" };
+#define N_ICONS 5
 #define ICONS_PS2 3
 /* The PS2 button style is built in unless CMake has
  * -DSSX_PS2_BUTTONS=OFF. In such a build that choice is only announced,

@@ -34,6 +34,7 @@ build/
 dist/
 build-launcher/
 build-switch/
+build-switch-*/
 build-linux/
 *.nro
 *.nacp
@@ -74,3 +75,7 @@ Thumbs.db
 *.keys
 *.nsp
 *.nca
+
+# local backup copies
+*.bak
+*.bak[0-9]*

@@ -2,6 +2,12 @@
 
 <h1 align="center">OpenTricky Switch Edition</h1>
 
+> [!NOTE]
+> **This is a fork of [DevCrashDay/OpenTrickyNX](https://github.com/DevCrashDay/OpenTrickyNX).** All the original work — the
+> recompilation, the Switch port and the builder — is theirs. This fork adds QoL changes on top: smooth 30 fps races on stock
+> clocks (logic still at 60 Hz), Switch button prompts, A-confirm / B-back menus, widescreen menus and some fixes.
+> See [CHANGELOG.md](CHANGELOG.md) for the details. Please report problems with these additions here, not upstream.
+
 <p align="center">
   <b>The Switch port SSX Tricky never got.</b><br>
   Built from the original xbox game, with its features restored, and everything a modern switch release would have.
@@ -17,7 +23,7 @@
   <img alt="Status: experimental" src="https://img.shields.io/badge/status-experimental-orange">
   <img alt="Platform: Nintendo Switch homebrew" src="https://img.shields.io/badge/platform-Nintendo%20Switch%20(homebrew)-e60012">
   <img alt="Graphics: Vulkan or OpenGL" src="https://img.shields.io/badge/graphics-Vulkan%20(NVK)%20%C2%B7%20OpenGL-blue">
-  <img alt="Race: 60 fps" src="https://img.shields.io/badge/races-60%20fps-brightgreen">
+  <img alt="Races: 30 fps on stock clocks" src="https://img.shields.io/badge/races-30%20fps%20stock%20clocks-brightgreen">
   <a href="LICENSE"><img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-green"></a>
 </p>
 
@@ -57,8 +63,10 @@ colours and more) comes along.
 ## What works
 
 - **Plays on Switch hardware**: boot, menus, sound, saves and races.
-- **60 fps races** with the default build options. The game's x86 registers live in the Switch CPU's own registers, so the translated
-  code runs about three times faster than a straight translation.
+- **Smooth races on stock clocks**: a steady 30 fps with the physics and controls at 60 Hz underneath, no overclock needed
+  (60 fps with an overclock and `OT_FPS30=0` or `3`). The game's x86 registers live in the Switch CPU's own registers, so the
+  translated code runs about three times faster than a straight translation.
+- **Switch buttons**: on-screen prompts drawn as Switch buttons, and A confirms / B goes back in the menus.
 - **Two renderers**: Vulkan through Mesa NVK (the one tested at 60 fps) and OpenGL through Mesa Nouveau.
 - **Two players**: a second controller is player 2.
 - **Frame counter**: an optional in-game fps display.
@@ -130,6 +138,13 @@ so keep it to yourself. See [docs/switch.md](docs/switch.md#a-home-menu-icon-opt
 Joy-Cons (attached or held together), a Pro Controller or a single Joy-Con held sideways all work as an Xbox pad:
 **ZL / ZR** are the triggers, **+** is Start and **−** is Back. The bindings are in `settings.ini`, as on Windows.
 
+- **Every menu** uses the Nintendo buttons: **A** confirms, **B** goes back, including the race's pause menu and results
+  (`OT_MENU_AB=0` puts them back by position).
+- **Riding** keeps every button where it is, by position: **B** jumps (the Xbox's bottom button), **Y** boosts and tweaks.
+- **Menus are widescreen**: the game's own 16:9 menu layout (`XBOX_WIDE_MENUS=4:3` for the original, `0` stretched).
+- **On-screen buttons** are drawn as Switch buttons (A B X Y, L R, ZL ZR, − +), each showing the button that
+  actually does it (`XBOX_BUTTON_ICONS=0` for the original Xbox ones).
+
 **Two players:** hold **−** and press **+** on any controller to open the console's Controllers screen and choose players 1 and 2, then pick a
 two-player race in the game.
 
@@ -148,8 +163,9 @@ Useful lines in `SSX Tricky env.txt`:
 
 | | |
 |---|---|
-| `XBOX_SHOW_FPS=1` | The frame rate in the top-left corner of the picture (`0` hides it). |
-| `OT_CPU_MHZ=1785`, `OT_GPU_MHZ=768`, `OT_MEM_MHZ=1600` | Clocks while the game runs (the defaults). `0` keeps the system's. More heat and battery. |
+| `XBOX_SHOW_FPS=1` | The frame rate in the top-left corner of the picture (off by default). |
+| `OT_FPS30=2` | Races at a steady 30 fps with the physics and controls still at 60 Hz (the default, smooth on stock clocks). `3`: 30, going up to 60 while there is time. `0`: render every update. Menus are always 60. |
+| `OT_CPU_MHZ`, `OT_GPU_MHZ`, `OT_MEM_MHZ` | Unset: the Switch's stock clocks (the default, no overclock needed). To overclock: e.g. `1785`, `768`, `1600`, for more heat and battery. |
 | `XBOX_PERF=1` | A timing summary in the log every 2 seconds. |
 | `XBOX_PROFILE=60,20` | From 60 s after start, for 20 s, logs where each thread spends its time. |
 

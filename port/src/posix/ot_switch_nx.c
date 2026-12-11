@@ -55,9 +55,12 @@ void ot_switch_env_load(void)
  *
  * OT_CPU_MHZ / OT_GPU_MHZ / OT_MEM_MHZ: run the CPU, GPU and memory at that
  * clock (the closest the hardware lists, never above the request; capped at
- * 1785 / 921.6 / 1600 MHz). Unset: 1785 / 768 / 1600, the rates fo2x ships
- * docked; 0 = the system's (CPU 1020 MHz). The translated game is CPU-bound,
- * so the CPU clock matters most. More heat and battery than the system's.
+ * 1785 / 921.6 / 1600 MHz). Unset or 0: the system's own clocks (CPU 1020,
+ * GPU 384 handheld / 768 docked), which the system itself changes on dock and
+ * undock: races run at a steady 30 FPS there (fps30.c), so no overclock is
+ * needed. An overclock (e.g. 1785 / 768 / 1600, the rates fo2x ships docked)
+ * gives headroom for OT_FPS30=3 (60 when there is time), at the cost of heat
+ * and battery. The translated game is CPU-bound: the CPU clock matters most.
  *
  * The system puts its own clocks back on dock/undock, after sleep and when
  * the game comes back from the HOME menu, so a thread applies them again
@@ -73,9 +76,9 @@ static struct {
     int open;
     ClkrstSession s;
 } s_clk[3] = {
-    { "OT_CPU_MHZ", "CPU",    PcvModule_CpuBus, PcvModuleId_CpuBus, 1785000000u, 1785 },
-    { "OT_GPU_MHZ", "GPU",    PcvModule_GPU,    PcvModuleId_GPU,    921600000u,  768 },
-    { "OT_MEM_MHZ", "memory", PcvModule_EMC,    PcvModuleId_EMC,    1600000000u, 1600 },
+    { "OT_CPU_MHZ", "CPU",    PcvModule_CpuBus, PcvModuleId_CpuBus, 1785000000u, 0 },   /* 0: stock */
+    { "OT_GPU_MHZ", "GPU",    PcvModule_GPU,    PcvModuleId_GPU,    921600000u,  0 },
+    { "OT_MEM_MHZ", "memory", PcvModule_EMC,    PcvModuleId_EMC,    1600000000u, 0 },
 };
 static int s_clk_rst = -1;                 /* 1 clkrst, 0 pcv, -1 not up */
 static volatile int s_clk_stop;
@@ -176,7 +179,7 @@ void ot_switch_clocks(void)
         any |= want[i] != 0;
     }
     if (!any) {
-        printf("[clock] OT_*_MHZ=0: the system's clocks\n");
+        printf("[clock] stock clocks: the system's own (OT_CPU_MHZ / OT_GPU_MHZ / OT_MEM_MHZ overclock)\n");
         return;
     }
     {

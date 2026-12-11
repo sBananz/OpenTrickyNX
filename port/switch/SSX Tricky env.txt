@@ -6,20 +6,39 @@
 # settings.ini. The game writes what it read at the top of SSX Tricky.log.
 
 # ── Clocks ──────────────────────────────────────────────────────────
-# MHz; 0 keeps the system's (CPU 1020). Higher clocks: faster, but more heat
-# and battery. The system's clocks come back when the game closes. While
-# sys-clk or Horizon OC runs, its profile decides, unless OT_CLOCK_FORCE=1.
-OT_CPU_MHZ=1785
-OT_GPU_MHZ=768
-OT_MEM_MHZ=1600
+# The game runs on the Switch's stock clocks (CPU 1020, GPU 384 handheld /
+# 768 docked): races hold a steady 30 FPS there (OT_FPS30 below), no
+# overclock needed. To overclock anyway (more heat and battery), set the MHz:
+# e.g. CPU 1785, GPU 768, memory 1600. 0 or unset = the system's clocks,
+# which come back when the game closes. While sys-clk or Horizon OC runs,
+# its profile decides, unless OT_CLOCK_FORCE=1.
+#OT_CPU_MHZ=1785
+#OT_GPU_MHZ=768
+#OT_MEM_MHZ=1600
 #OT_CLOCK_FORCE=1
+
+# ── Race frame rate ─────────────────────────────────────────────────
+# The game's physics and controls always run at 60 Hz underneath.
+# 2 = races at a steady 30 FPS (the default: smooth on stock clocks);
+# 3 = adaptive: 30, going up to 60 while there is time for it and back to
+#     30 at once when frames run late (best with an overclock);
+# 0 = draw every update (uneven on stock clocks). Menus are always 60.
+#OT_FPS30=2
+# 0: no 30 Hz presentation grid (each race frame is otherwise shown for
+# exactly two screen refreshes).
+#OT_FPS30_PACE=1
+# Adaptive tuning: ms per update + render allowed for 60 (of 16.7), seconds
+# of headroom before going up, late-frame score that drops back to 30.
+#OT_FPS60_WORK=13
+#OT_FPS60_HOLD=2
+#OT_FPS60_MISS=1.5
 # 0: run every thread on CPU core 0, as before (the game, the renderer and
 # the rest otherwise each get a core of their own).
 #OT_CORES=0
 
 # ── Speed and troubleshooting ───────────────────────────────────────
-# 1: the frame rate in the top-left corner of the picture; 0 hides it.
-XBOX_SHOW_FPS=1
+# 1: the frame rate in the top-left corner of the picture (off by default).
+#XBOX_SHOW_FPS=1
 # 1: a timing summary in the log every 2 seconds (where the frame time goes).
 #XBOX_PERF=1
 # 0: run the game's vertex programs on the CPU, as before (slower; use it if
@@ -54,8 +73,9 @@ XBOX_SHOW_FPS=1
 #XBOX_DRAW_DISTANCE=original
 # Sharper textures far away: 0 (as on the Xbox), 2, 4, 8 or 16.
 #XBOX_ANISO=0
-# Menus: 4:3 (the original layout, centred) or 16:9 (the game's widescreen layout).
-#XBOX_WIDE_MENUS=4:3
+# Menus: 16:9 (the game's own widescreen menu layout, the Switch default),
+# 4:3 (the original layout, centred with side bars) or 0 (everything stretched).
+#XBOX_WIDE_MENUS=16:9
 # Off on the Switch by default; they cost frame time.
 #XBOX_SMAA=0
 #XBOX_SOFT_SHADOWS=0
@@ -81,9 +101,17 @@ XBOX_SHOW_FPS=1
 #OT_AUDIO_PRIO=0x2B
 #OT_HOST_PRIO=1
 
-# ── Game ────────────────────────────────────────────────────────────
-# Button pictures: auto, modern, playstation or ps2.
+# ── Controls ────────────────────────────────────────────────────────
+# On-screen buttons drawn as Switch buttons (auto = nintendo on the Switch).
+# 0 = the original Xbox buttons.
 #XBOX_BUTTON_ICONS=auto
+# Every menu uses the Nintendo buttons: A confirm, B back -- the front end
+# and the race's pre-race screen, pause menu and results too. While riding
+# every button stays where it is (by position: B jump, as the Xbox's bottom
+# button). 0 = menus by position too (B confirm, A back).
+#OT_MENU_AB=1
+
+# ── Game ────────────────────────────────────────────────────────────
 # 1: the game's own unlock-all cheat, with a save folder of its own.
 #XBOX_UNLOCK_ALL=0
 # 1: keep a backup copy of the save.

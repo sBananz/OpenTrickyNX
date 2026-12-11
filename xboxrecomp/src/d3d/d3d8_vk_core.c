@@ -1450,6 +1450,39 @@ static int swapchain_build(void)
     return 1;
 }
 
+/* Presentation grid (OpenTricky's fps30.c): while a caller keeps asking for
+ * it (at least every 0.25 s), frames are presented no closer together than
+ * 1/hz, on a regular grid -- a race at 30 then shows each frame for exactly
+ * two refreshes even when the pump's frame time varies. A frame later than
+ * a whole period starts a fresh grid (no burst to catch up). Any thread. */
+static volatile double s_pace_hz;
+static volatile Uint64 s_pace_req;
+
+void vkd_set_present_hz(double hz)
+{
+    s_pace_req = SDL_GetPerformanceCounter();
+    s_pace_hz = hz;
+}
+
+static void present_pace(void)
+{
+    static double next;
+    static Uint64 freq;
+    double hz = s_pace_hz, now, period;
+    Uint64 req = s_pace_req;
+    if (!freq) freq = SDL_GetPerformanceFrequency();
+    now = (double)SDL_GetPerformanceCounter() / (double)freq;
+    if (hz < 10.0 || !req || now - (double)req / (double)freq > 0.25) { next = 0.0; return; }
+    period = 1.0 / hz;
+    if (next == 0.0 || now - next > period) { next = now + period; return; }
+    while (next - now > 0.0) {
+        double d = next - now;
+        SDL_Delay(d > 0.0015 ? (Uint32)((d - 0.001) * 1000.0) : 0);
+        now = (double)SDL_GetPerformanceCounter() / (double)freq;
+    }
+    next += period;
+}
+
 int vkd_present_begin(uint32_t *w, uint32_t *h)
 {
     VkImageMemoryBarrier b = { VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER };
@@ -1549,6 +1582,7 @@ void vkd_present_end(void)
     pi.swapchainCount = 1;
     pi.pSwapchains = &s_sc;
     pi.pImageIndices = &s_sc_idx;
+    present_pace();                     /* the frame's work is submitted: only the flip waits */
     r = vkQueuePresentKHR(g_vk.queue, &pi);
     if (r == VK_ERROR_OUT_OF_DATE_KHR || r == VK_SUBOPTIMAL_KHR) s_sc_stale = 1;
     else if (r != VK_SUCCESS) vk_fail("vkQueuePresentKHR", r);

@@ -2,6 +2,28 @@
 
 All notable changes to OpenTricky. Versions follow [Semantic Versioning](https://semver.org/); `-unstable` marks test releases.
 
+## [0.1.4-unstable] — 2026-12-07
+
+A Switch release. The game now runs smoothly on the Switch's stock clocks, with no overclock: races hold a steady 30 FPS while the physics and controls still run at 60 Hz. The on-screen buttons are now Switch buttons, every menu takes A to confirm and B to go back, and the menus are widescreen. Nothing changes on PC unless you turn it on.
+
+### Improved
+- **Smooth races on stock clocks (Switch)**: races render a steady 30 FPS, one picture per two 60 Hz game updates, so physics, controls and timing play exactly as at 60. The game's own frame skip is used for the frames left out, so the race audio and its fades still step on every update. Each frame stays on screen for exactly two refreshes (a 30 Hz presentation grid on the Vulkan renderer). Menus stay at 60. Before, the Switch build relied on an overclock. Tested on hardware: a steady 30 with no late frames. `OT_FPS30=3` goes up to 60 while there is time (best with an overclock), `0` turns it off.
+- **Stock clocks by default (Switch)**: the game no longer overclocks the console (it used to set CPU 1785, GPU 768, memory 1600 MHz). It now runs at the system's own clocks, which the system changes itself when you dock or undock. To overclock anyway, set `OT_CPU_MHZ`, `OT_GPU_MHZ` and `OT_MEM_MHZ` in `SSX Tricky env.txt`.
+- **Widescreen menus (Switch)**: the menus use the game's own 16:9 layout instead of 4:3 with side bars. `XBOX_WIDE_MENUS=4:3` gives back the original, `0` stretches everything.
+
+### New
+- **Switch button prompts**: the game's Xbox button pictures are redrawn as Switch buttons (A B X Y, L R, ZL ZR, − +, the D-pad and sticks), each showing the button that actually does it. They are drawn by the game itself, with no picture files, so they work on the Switch, where the other button styles could not load their pictures. This is the Switch's default (`XBOX_BUTTON_ICONS=0` for the original Xbox buttons). On PC it is the new *Nintendo Switch* choice of *Button style*.
+- **A confirms, B goes back in every menu (Switch)**: the front end, and in a race the pre-race screen, the pause menu and the results. While riding, every button stays where it is: B jumps, Y boosts and tweaks. A press held while you go between a menu and riding is ignored until you let go, so pressing A to unpause never becomes a jump. The menu prompts show A and B to match. `OT_MENU_AB=0` keeps the menus by position.
+
+### Changed
+- **Frame rate counter off by default (Switch)**: `XBOX_SHOW_FPS=1` in `SSX Tricky env.txt` shows it again.
+- **`SSX Tricky env.txt`** documents the new settings: race frame rate (`OT_FPS30`, `OT_FPS30_PACE`, `OT_FPS60_*`), menu buttons (`OT_MENU_AB`), menus (`XBOX_WIDE_MENUS`). Replace your copy on the SD card: an old one still overclocks and shows the frame rate counter.
+
+### Known issues
+- **Race HUD animations** (score pulses, banner fades) step once per picture, so at 30 FPS they run at half speed, as when the original game drops frames.
+- **Race menu prompts**: the pause and results menus share their button pictures with the race HUD. A HUD prompt that names the jump button would show A, not B.
+- **Lesson text and other overlays that pause the action** count as menus, so A and B are swapped while they are up.
+
 ## [0.1.3-unstable] — 2026-10-13
 
 A short release for Linux and the Steam Deck, plus one fix to the music. The very low frame rate under Wine and Proton is fixed, the music now fades as in the original game, and updates are now signed.

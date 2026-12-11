@@ -121,6 +121,7 @@ set(GAME_SOURCES
     src/recomp_manual.c
     src/pass_tags.c
     src/fps_cap.c
+    src/fps30.c
     src/aspect.c
     src/drawdist.c
     src/terrain_seams.c
