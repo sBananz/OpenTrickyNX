@@ -2,6 +2,22 @@
 
 All notable changes to OpenTricky. Versions follow [Semantic Versioning](https://semver.org/); `-unstable` marks test releases.
 
+## [0.2.0] — 2026-12-13
+
+### Fixed
+- **A and B after a race (Switch)**: the results, Top 5, Next Event and Next Venue screens now take A to confirm and B to go back, as their prompts show. The game plays a replay of your run behind these screens, and the port took that replay for riding, so the buttons went back to their positions. Restart and the next event still give the riding buttons back as soon as the race starts.
+
+### Changed
+- **Version 0.2.0** (it still read 0.1.3).
+
+### Notes
+- **Snowdream's grey sky** is how the Xbox version looks: it has no night sky there, unlike the PS2 version.
+
+### Known issues
+- **Snowdream flashes white** now and then while riding, more often in the 30 fps race mode (`OT_FPS30=0` makes it rarer).
+- **Race HUD animations** (score pulses, banner fades) run at half speed at 30 fps, as when the original game drops frames.
+- **Lesson text and other overlays that pause the action** count as menus, so A and B are swapped while they are up.
+
 ## [0.1.4-unstable] — 2026-12-07
 
 A Switch release. The game now runs smoothly on the Switch's stock clocks, with no overclock: races hold a steady 30 FPS while the physics and controls still run at 60 Hz. The on-screen buttons are now Switch buttons, every menu takes A to confirm and B to go back, and the menus are widescreen. Nothing changes on PC unless you turn it on.

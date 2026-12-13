@@ -4,8 +4,8 @@
 
 > [!NOTE]
 > **This is a fork of [DevCrashDay/OpenTrickyNX](https://github.com/DevCrashDay/OpenTrickyNX).** All the original work — the
-> recompilation, the Switch port and the builder — is theirs. This fork adds QoL changes on top: smooth 30 fps races on stock
-> clocks (logic still at 60 Hz), Switch button prompts, A-confirm / B-back menus, widescreen menus and some fixes.
+> recompilation, the Switch port and the builder — is theirs. This fork adds QoL changes on top: races that run on the Switch's
+> stock clocks with no overclock, Switch button prompts, A-confirm / B-back menus, widescreen menus and some fixes.
 > See [CHANGELOG.md](CHANGELOG.md) for the details. Please report problems with these additions here, not upstream.
 
 <p align="center">
@@ -20,10 +20,9 @@
 </p>
 
 <p align="center">
-  <img alt="Status: experimental" src="https://img.shields.io/badge/status-experimental-orange">
+  <img alt="Status: stable" src="https://img.shields.io/badge/status-stable-brightgreen">
   <img alt="Platform: Nintendo Switch homebrew" src="https://img.shields.io/badge/platform-Nintendo%20Switch%20(homebrew)-e60012">
   <img alt="Graphics: Vulkan or OpenGL" src="https://img.shields.io/badge/graphics-Vulkan%20(NVK)%20%C2%B7%20OpenGL-blue">
-  <img alt="Races: 30 fps on stock clocks" src="https://img.shields.io/badge/races-30%20fps%20stock%20clocks-brightgreen">
   <a href="LICENSE"><img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-green"></a>
 </p>
 
@@ -63,8 +62,8 @@ colours and more) comes along.
 ## What works
 
 - **Plays on Switch hardware**: boot, menus, sound, saves and races.
-- **Smooth races on stock clocks**: a steady 30 fps with the physics and controls at 60 Hz underneath, no overclock needed
-  (60 fps with an overclock and `OT_FPS30=0` or `3`). The game's x86 registers live in the Switch CPU's own registers, so the
+- **Runs on stock clocks**: no overclock needed. On stock clocks races are drawn at 30 fps, with the physics and controls
+  still at the original 60 Hz; the original 60 fps needs an overclock and `OT_FPS30=0` or `3`. The game's x86 registers live in the Switch CPU's own registers, so the
   translated code runs about three times faster than a straight translation.
 - **Switch buttons**: on-screen prompts drawn as Switch buttons, and A confirms / B goes back in the menus.
 - **Two renderers**: Vulkan through Mesa NVK (the one tested at 60 fps) and OpenGL through Mesa Nouveau.
@@ -171,7 +170,7 @@ Useful lines in `SSX Tricky env.txt`:
 
 ## Known issues
 
-- **Experimental**: not yet played through from start to finish. Please report crashes and glitches.
+- **Snowdream** flashes white now and then while riding, more often in the 30 fps race mode. Its grey sky is as on the Xbox.
 - **Shader stutter (Vulkan)**: the first time an effect appears its shader is compiled, so the first race of each kind can stutter. The
   compiled pipelines are kept in `vk_pipeline.cache`, and later races are smooth.
 - **Not on the Switch yet**: post-processing, SMAA and soft shadows.

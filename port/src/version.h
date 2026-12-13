@@ -11,8 +11,8 @@
 #define OT_VERSION_H
 
 #define OT_VERSION_MAJOR 0
-#define OT_VERSION_MINOR 1
-#define OT_VERSION_PATCH 3
+#define OT_VERSION_MINOR 2
+#define OT_VERSION_PATCH 0
 /* "" for a release; "-dev" for every other build. Only the release tools
  * build with OT_RELEASE (cmake -DOT_RELEASE=ON, see port/CMakeLists.txt). */
 #ifdef OT_RELEASE

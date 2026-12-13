@@ -773,7 +773,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);
 
-    printf("=== YOUR_GAME_NAME - Static Recompilation ===\n");
+    printf("=== SSX Tricky (OpenTrickyNX) - Static Recompilation ===\n");
     printf("OpenTricky %s\n", OT_VERSION);
     printf("Loading XBE...\n");
 

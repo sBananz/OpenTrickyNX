@@ -2044,11 +2044,43 @@ typedef struct {
  * mode: linear f = p0 + d*p1 - 1; exp f = p0 + 2^(16*d*p1) - 1.5; exp2
  * f = p0 + 2^(-32*(d*p1)^2) - 1.5; the ABS modes take |d|. With fog off the
  * factor is 1, as in xemu. */
+/* Diagnostics (both off by default):
+ *   XBOX_FOG=0      fog never applied (factor 1, as with fog disabled)
+ *   XBOX_FOG_LOG=1  one line per distinct fog state the title draws with */
+static int fog_forced_off(void)
+{
+    static int off = -1;
+    if (off < 0) { const char *e = getenv("XBOX_FOG"); off = e && e[0] == '0'; if (off) fprintf(stderr, "[FOG] XBOX_FOG=0: fog off\n"); }
+    return off;
+}
+
+static void fog_log_draw(void)
+{
+    static int on = -1, n;
+    static unsigned long long draws;
+    static struct { int en; uint32_t mode, gen, color; float p[3]; unsigned long long first; } seen[64];
+    int i;
+    if (on < 0) { const char *e = getenv("XBOX_FOG_LOG"); on = e && e[0] == '1'; }
+    if (!on) return;
+    draws++;
+    for (i = 0; i < n; i++)
+        if (seen[i].en == g_pg.fog_enable && seen[i].mode == g_pg.fog_mode && seen[i].gen == g_pg.fog_gen &&
+            seen[i].color == g_pg.fog_color && !memcmp(seen[i].p, g_pg.fog_param, sizeof seen[i].p))
+            return;
+    if (n == 64) return;
+    seen[n].en = g_pg.fog_enable; seen[n].mode = g_pg.fog_mode; seen[n].gen = g_pg.fog_gen;
+    seen[n].color = g_pg.fog_color; memcpy(seen[n].p, g_pg.fog_param, sizeof seen[n].p); seen[n].first = draws;
+    fprintf(stderr, "[FOG] state %d at draw %llu: enable %d mode %04X gen %04X color %08X (ABGR) params %g %g %g\n",
+            n, draws, g_pg.fog_enable, g_pg.fog_mode, g_pg.fog_gen, g_pg.fog_color,
+            g_pg.fog_param[0], g_pg.fog_param[1], g_pg.fog_param[2]);
+    n++;
+}
+
 static float vsh_fog_factor(float d)
 {
     float f;
     const float p0 = g_pg.fog_param[0], p1 = g_pg.fog_param[1];
-    if (!g_pg.fog_enable)
+    if (!g_pg.fog_enable || fog_forced_off())
         return 1.0f;
     switch (g_pg.fog_mode) {
     case NV097_SET_FOG_MODE_V_LINEAR_ABS:
@@ -2717,7 +2749,8 @@ static int gpu_prepare(Nv2aVshDraw *d, const uint32_t *indices, uint32_t start, 
     if (d->screen_h <= 0.0f) d->screen_h = 480.0f;
     d->clip_max = g_pg.clip_max;
     d->fog_mode = 0;
-    if (g_pg.fog_enable) {
+    fog_log_draw();
+    if (g_pg.fog_enable && !fog_forced_off()) {
         switch (g_pg.fog_mode) {
         case NV097_SET_FOG_MODE_V_LINEAR:     d->fog_mode = 1; break;
         case NV097_SET_FOG_MODE_V_LINEAR_ABS: d->fog_mode = 2; break;

@@ -362,21 +362,53 @@ static int gameplay_frozen(uint32_t st)
     return r;
 }
 
+/* What riding() saw, for the [MENU_AB] state log (port 0). */
+static struct { uint32_t vt, lvl, race, rs; int ingame, frozen; } s_seen;
+
 /* 1 while the player rides (buttons by position), 0 in any menu. */
 static int riding(void)
 {
     uint32_t app = MEM32(APP_GLOBAL), st, vt, lvl, race, rs;
+    memset(&s_seen, 0, sizeof s_seen);
+    s_seen.frozen = -1;
     if (app < 0x1000u) return 0;
     st = MEM32(app + 4u);
     if (st < 0x1000u) return 0;
     vt = MEM32(st);
+    s_seen.vt = vt;
     if (vt < 0x1000u || MEM32(vt + 0x18u) != 0x000AB610u) return 0;   /* not InGameState: front end */
+    s_seen.ingame = 1;
     lvl = MEM32(app + 0x72Cu);
     race = lvl >= 0x1000u ? MEM32(lvl + 0x1Cu) : 0;
+    s_seen.lvl = lvl; s_seen.race = race;
     if (race < 0x1000u) return 0;
     rs = MEM32(race + 0x1Cu);              /* 1 PreRace, 2 StartRace, 3 Countdown, 4 Race, 5 EndRace... */
+    s_seen.rs = rs;
+    {   /* After EndRace the title puts the same race back in state 4 to play
+         * the replay behind the results, Top 5 and Next Event screens: menus
+         * still. A new race or a restart goes through state 0/1 first (seen on
+         * hardware), and another level is another race object. */
+        static uint32_t s_ended_race;
+        if (rs >= 5u) s_ended_race = race;
+        else if (rs <= 1u || race != s_ended_race) s_ended_race = 0;
+        if (s_ended_race) return 0;
+    }
     if (rs < 2u || rs > 4u) return 0;
-    return !gameplay_frozen(st);
+    s_seen.frozen = gameplay_frozen(st);
+    return !s_seen.frozen;
+}
+
+/* One line each time what decides the A/B swap changes (port 0 only). */
+static void menu_ab_trace(int swap)
+{
+    static struct { uint32_t vt, lvl, race, rs; int ingame, frozen, swap; } last = { 1, 1, 1, 1, 1, 1, 1 };
+    if (last.vt == s_seen.vt && last.lvl == s_seen.lvl && last.race == s_seen.race && last.rs == s_seen.rs &&
+        last.ingame == s_seen.ingame && last.frozen == s_seen.frozen && last.swap == swap) return;
+    fprintf(stderr, "  [MENU_AB] state: ingame %d race state %u frozen %d (state vt %08X level %08X race %08X) -> %s\n",
+            s_seen.ingame, s_seen.rs, s_seen.frozen, s_seen.vt, s_seen.lvl, s_seen.race,
+            swap ? "menu" : "riding");
+    last.vt = s_seen.vt; last.lvl = s_seen.lvl; last.race = s_seen.race; last.rs = s_seen.rs;
+    last.ingame = s_seen.ingame; last.frozen = s_seen.frozen; last.swap = swap;
 }
 
 static void menu_ab(int port, ControlsPad *cp)
@@ -387,6 +419,7 @@ static void menu_ab(int port, ControlsPad *cp)
     BYTE t;
     if (!btnicons_menu_ab() || port < 0 || port >= NPORTS) return;
     swap = !riding();
+    if (port == 0) menu_ab_trace(swap);
     if (swap != s_prev[port]) {
         if (s_prev[port] >= 0 && (cp->analog[0] || cp->analog[1])) s_block[port] = 1;
         if (port == 0 && s_prev[port] >= 0)

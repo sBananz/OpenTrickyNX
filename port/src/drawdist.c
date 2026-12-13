@@ -294,9 +294,17 @@ static void fx_seen(int k, uint32_t obj, uint32_t lo, uint32_t hi)
 
 /* FogVolume_DrawCloudPuffs: one fog volume that passed the distance test;
  * arg 1 is the cell sub-object, bounds at +0x44 / +0x50 (centre as 0xDFA00). */
+static int s_fogvol_off;           /* XBOX_FOGVOL=0 (diagnostic): fog volumes not drawn */
+
 void hook_drawdist_000DFE90(void)
 {
     uint32_t sub = MEM32(g_esp + 4u);
+    if (s_fogvol_off) {             /* skipped: pop the return address and the 16 bytes of arguments */
+        static int once;
+        if (!once++) fprintf(stderr, "[DRAWDIST] XBOX_FOGVOL=0: fog volumes (cloud puffs) not drawn\n");
+        g_esp += 4u + 16u;
+        return;
+    }
     if (s_log) fx_seen(FX_FOG, sub, sub + 0x44u, sub + 0x50u);
     sub_000DFE90();
 }
@@ -325,6 +333,8 @@ void drawdist_init(void)
     s_log = e && e[0] >= '1' && e[0] <= '2' ? e[0] - '0' : 0;
     e = getenv("XBOX_DRAW_DISTANCE_FX");
     s_fx = !(e && e[0] == '0');
+    e = getenv("XBOX_FOGVOL");
+    s_fogvol_off = e && e[0] == '0';
     if (v || s_log) atexit(at_exit);
     fprintf(stderr, "[DRAWDIST] XBOX_DRAW_DISTANCE=%s%s%s\n",
             v == 2 ? "max (x2)" : v == 1 ? "far (x1.5)" : "original", s_log ? ", log" : "",
@@ -333,6 +343,7 @@ void drawdist_init(void)
 
 void (*drawdist_lookup(unsigned int xbox_va))(void)
 {
+    if (s_fogvol_off && xbox_va == 0x000DFE90u) return hook_drawdist_000DFE90;
     /* the terrain seam options (terrain_seams.h) need the patch hook alone */
     if (!g_drawdist_level && !s_log)
         return xbox_va == 0x000F8BA0u && g_terrain_seams ? hook_drawdist_000F8BA0 : 0;
