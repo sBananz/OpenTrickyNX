@@ -38,10 +38,10 @@ void ot_switch_clocks(void);     /* OT_CPU_MHZ / OT_GPU_MHZ / OT_MEM_MHZ */
 #endif
 void ot_pad_init(void);
 /* The executable's folder, '/'-separated, without the trailing '/'. On the
- * Switch it is the folder of the .nro (sdmc:/switch/opentricky). */
+ * Switch it is the folder of the .nro (sdmc:/switch/ssxtnx). */
 int  ot_exe_dir(char *out, size_t out_sz);
 /* The first disc image (*.iso) beside the executable, when settings.ini
- * names none: on the Switch, the one copied into sdmc:/switch/opentricky. */
+ * names none: on the Switch, the one copied into sdmc:/switch/ssxtnx. */
 int  ot_find_iso(char *out, size_t out_sz);
 /* The display's size in pixels (the desktop on Linux; 1920x1080 docked or
  * 1280x720 handheld on the Switch). */

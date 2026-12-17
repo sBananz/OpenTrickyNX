@@ -24,10 +24,10 @@
 # stalls with Docker short of memory, e.g. SWITCH_JOBS=2.
 #
 # SWITCH_OPTS passes CMake options to the build folder, which keeps them for
-# later builds, e.g. SWITCH_OPTS="-DOT_GUEST_REGS=OFF" (docs/switch.md).
+# later builds, e.g. SWITCH_OPTS="-DOT_GUEST_REGS=OFF" (docs/building.md).
 #
-# Result: dist/switch/opentricky/"SSX Tricky.nro". Copy that folder to
-# sdmc:/switch/ with your disc image in it -- see docs/switch.md. The build
+# Result: dist/switch/ssxtnx/SSXTNX.nro. Copy that folder to
+# sdmc:/switch/ with your disc image in it -- see docs/building.md. The build
 # contains code translated from your copy of the game: keep it to yourself.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -178,15 +178,16 @@ else
         cmake --build $BUILD -j ${SWITCH_JOBS:-\$(nproc)}"
 fi
 
-echo "== [4/4] dist/switch/opentricky"
-OUT=dist/switch/opentricky
+echo "== [4/4] dist/switch/ssxtnx"
+OUT=dist/switch/ssxtnx
 mkdir -p "$OUT"
-cp "$BUILD/SSX Tricky.nro" "$OUT/"
+cp "$BUILD/SSXTNX.nro" "$OUT/"
 # function names for XBOX_PROFILE's report
-[ ! -f "$BUILD/SSX Tricky.sym" ] || cp "$BUILD/SSX Tricky.sym" "$OUT/"
+[ ! -f "$BUILD/SSXTNX.sym" ] || cp "$BUILD/SSXTNX.sym" "$OUT/"
 # The settings file, unless one is there already (it may hold your changes).
 [ -f "$OUT/SSX Tricky env.txt" ] || cp "port/switch/SSX Tricky env.txt" "$OUT/"
+cp port/switch/README.txt "$OUT/"
 echo
-echo "Done: $OUT/SSX Tricky.nro (settings: $OUT/SSX Tricky env.txt)"
+echo "Done: $OUT/SSXTNX.nro (settings: $OUT/SSX Tricky env.txt)"
 echo "Copy $OUT to sdmc:/switch/ on your SD card, put your disc image (.iso) in it,"
-echo "and start it from the Homebrew Menu opened over a game (hold R), see docs/switch.md."
+echo "and start it from the Homebrew Menu opened over a game (hold R), see docs/building.md."

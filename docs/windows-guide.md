@@ -1,6 +1,6 @@
 # Building on Windows, step by step
 
-This guide is for people who have never built anything before. The **OpenTrickyNX Builder** window installs
+You don't need this: the [installer](https://sbananz.github.io/SSXTNX-installer/) has the ready-made game. This guide is for building it yourself, for people who have never built anything before. The **SSXTNX Builder** window installs
 what is needed, builds the game from your own disc and copies it to your SD card. You press four buttons.
 
 You need:
@@ -13,18 +13,18 @@ You need:
 
 Nothing of the game is downloaded: the builder makes it from your disc, so the result is yours alone. Don't share it.
 
-## 1. Download OpenTrickyNX
+## 1. Download SSXTNX
 
-1. Open the [latest release](https://github.com/DevCrashDay/OpenTrickyNX/releases/latest) and click
+1. Open the [latest release](https://github.com/sBananz/OpenTrickyNX/releases/latest) and click
    **Source code (zip)** at the bottom.
 2. Right-click the downloaded zip, choose **Extract All...**, and extract it to a short folder such as
    `C:\OpenTrickyNX`. Avoid OneDrive, Desktop and Downloads folders: the build writes many files.
-3. Open that folder. You should see `OpenTrickyNX Builder.bat` among the files.
+3. Open that folder. You should see `SSXTNX Builder.bat` among the files.
 
 ## 2. Start the builder
 
-Double-click **`OpenTrickyNX Builder.bat`**. If Windows says *"Windows protected your PC"*, click
-**More info** and then **Run anyway**. The OpenTrickyNX Builder window opens.
+Double-click **`SSXTNX Builder.bat`**. If Windows says *"Windows protected your PC"*, click
+**More info** and then **Run anyway**. The SSXTNX Builder window opens.
 
 The window has four numbered parts, top to bottom: tools, your game, build and SD card, then an optional part for a
 home-menu icon. Do them in order.
@@ -57,11 +57,11 @@ Under **2. Your game**, press **Browse...** and choose your `SSX Tricky (USA).is
 
 ## 5. Build
 
-Press **Build SSX Tricky.nro**. The first build takes **20 to 40 minutes**; the messages show what it is doing and the
+Press **Build SSXTNX.nro**. The first build takes **20 to 40 minutes**; the messages show what it is doing and the
 line at the bottom shows the step (1 of 4 to 4 of 4). You can use the PC meanwhile. Later builds, after an update,
 only redo what changed.
 
-When it says *dist\switch\opentricky\SSX Tricky.nro is built*, it's done.
+When it says *dist\switch\ssxtnx\SSXTNX.nro is built*, it's done.
 
 ## 6. Copy to the SD card
 
@@ -73,8 +73,8 @@ This puts on the card:
 ```
 SD card
 └── switch
-    └── opentricky
-        ├── SSX Tricky.nro        the game
+    └── ssxtnx
+        ├── SSXTNX.nro            the game
         ├── SSX Tricky env.txt    settings (clocks, frame counter)
         └── game\                 the files from your disc
 ```
@@ -85,7 +85,7 @@ Copying your disc's files takes a few minutes. Eject the card safely when it say
 
 1. Put the card back in the Switch and boot into custom firmware.
 2. **Hold R** while starting any installed game: the Homebrew Menu opens instead of the game.
-3. Pick **SSX Tricky (OpenTricky)**.
+3. Pick **SSX Tricky (SSXTNX)**.
 
 It has to be started this way, over a game. Started from the album, homebrew doesn't get enough memory and the game
 says so and stops. To skip holding R, make a home-menu icon (below).
@@ -116,6 +116,6 @@ OpenTrickyNX folder (`setup.log`, `build.log`, `sdcard.log`, `nsp.log`).
 | *the download failed* | Check the internet connection and press the button again; finished downloads are not repeated. |
 | *the Vulkan files are missing* or their download fails | Choose **OpenGL** and build again, or ask in Issues. |
 | *not an Xbox disc image* / *default.xbe not found* | The `.iso` isn't the Xbox USA version of SSX Tricky, or it is damaged. |
-| The game crashes or looks wrong on the Switch | Report it in [Issues](https://github.com/DevCrashDay/OpenTrickyNX/issues) with `SSX Tricky.log` from the SD card's `switch\opentricky` folder. |
+| The game crashes or looks wrong on the Switch | Report it in [Issues](https://github.com/sBananz/OpenTrickyNX/issues) with `SSXTNX.log` from the SD card's `switch\ssxtnx` folder. |
 
-The builder runs the same scripts as the command line, so everything in [switch.md](switch.md) still applies.
+The builder runs the same scripts as the command line, so everything in [building.md](building.md) still applies.

@@ -8,12 +8,12 @@ cmake_minimum_required(VERSION 3.20)
 #
 # The translated game code (src/recomp/gen/, src/recomp/recomp_funcs.h) is not
 # in the repository: it is generated from your own copy of the game. See
-# docs/building.md.
+# docs/building-pc.md.
 # ============================================================================
 
 project(ssx_tricky C)
 
-# Linux and Nintendo Switch builds (docs/switch.md) share everything below up
+# Linux and Nintendo Switch builds (docs/building.md) share everything below up
 # to the executable; they skip the Windows resources and the launcher, and
 # take their Win32 vocabulary from port/src/posix/.
 if(NOT WIN32)
@@ -54,7 +54,7 @@ if(NOT RECOMP_GEN_SOURCES)
     message(FATAL_ERROR
         "port/src/recomp/gen/ is empty: the translated game code has not been "
         "generated yet. It is made from your own copy of the game and is never "
-        "stored in this repository -- see docs/building.md.")
+        "stored in this repository -- see docs/building-pc.md.")
 endif()
 
 # ── Icon ───────────────────────────────────────────────────────

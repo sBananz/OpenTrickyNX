@@ -3,7 +3,7 @@ rem SPDX-License-Identifier: GPL-3.0-only
 rem OpenTricky -- build from your own SSX Tricky (USA) Xbox disc image.
 rem   build.bat "C:\path\to\SSX Tricky (USA).iso"
 rem   (or drag the .iso onto this file)
-rem Needs MSYS2 (https://www.msys2.org/) -- see docs/building.md.
+rem Needs MSYS2 (https://www.msys2.org/) -- see docs/building-pc.md.
 setlocal
 set "MSYS2=%MSYS2_ROOT%"
 if "%MSYS2%"=="" set "MSYS2=C:\msys64"

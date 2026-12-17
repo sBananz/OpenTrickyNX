@@ -4,7 +4,7 @@
 disc image, into game_files/ (ignored by git).
 
     extract_iso.py "path/to/SSX Tricky.iso" game_files
-    extract_iso.py --all "path/to/SSX Tricky.iso" "E:/switch/opentricky/game"
+    extract_iso.py --all "path/to/SSX Tricky.iso" "E:/switch/ssxtnx/game"
 
 The build needs:
     default.xbe                    the game's executable, translated to C

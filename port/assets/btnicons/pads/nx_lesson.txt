@@ -1,0 +1,21 @@
+pad 206 x 151 texels
+at pad     0 0 206 x 151
+at ring    0 153 22 x 21
+at l2      24 153 45 x 19
+at l1      71 153 55 x 21
+at dpad_v  128 153 16 x 14
+at dpad_h  146 153 14 x 16
+marker L2       24 -3
+marker R2       137 -3
+marker cross    145 63
+marker circle   160 50
+marker square   129 50
+marker triangle 145 36
+marker L1       21 12
+marker R1       130 12
+marker left     53 81
+marker right    71 81
+marker down     61 91
+marker up       61 73
+C at:   { 0, 0, 206, 151 }, { 0, 153, 22, 21 }, { 24, 153, 45, 19 }, { 71, 153, 55, 21 }, { 128, 153, 16, 14 }, { 146, 153, 14, 16 }
+C mark: { 24, -3 }, { 137, -3 }, { 145, 63 }, { 160, 50 }, { 129, 50 }, { 145, 36 }, { 21, 12 }, { 130, 12 }, { 53, 81 }, { 71, 81 }, { 61, 91 }, { 61, 73 }

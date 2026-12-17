@@ -351,10 +351,10 @@ void ot_set_args(int argc, char **argv)
     s_argc = argc;
     s_argv = argv;
 #ifdef __SWITCH__
-    /* argv[0] is the .nro ("sdmc:/switch/opentricky/SSX Tricky.nro"), when
+    /* argv[0] is the .nro ("sdmc:/switch/ssxtnx/SSXTNX.nro"), when
      * the Homebrew Menu gives one. */
     if (argc > 0 && argv[0] && argv[0][0]) w32_set_module_path(argv[0]);
-    else w32_set_module_path("sdmc:/switch/opentricky/SSX Tricky.nro");
+    else w32_set_module_path("sdmc:/switch/ssxtnx/SSXTNX.nro");
 #endif
     if (ot_exe_dir(dir, sizeof dir)) {
 #ifdef __SWITCH__
@@ -633,7 +633,7 @@ static void on_abort(int sig)
     fflush(stderr);
     fsync(STDERR_FILENO);
     MessageBoxA(NULL, "The game stopped with an error.\n\n"
-                "SSX Tricky.log, in the same folder as the game, says where.", "SSX Tricky", MB_ICONERROR);
+                "SSXTNX.log, in the same folder as the game, says where.", "SSX Tricky", MB_ICONERROR);
     signal(SIGABRT, SIG_DFL);
     _exit(1);
 }
@@ -726,11 +726,36 @@ static void log_sync_thread(void *arg)
 #endif
 
 
+#ifdef __SWITCH__
+/* Before 1.0.0 the game lived in sdmc:/switch/opentricky/ ("SSX Tricky.nro").
+ * Its saves (Saves/: TDATA and UDATA) are moved once into the new folder,
+ * when that has none yet: a rename on the same SD card, nothing is copied.
+ * The old folder and everything else in it are left as they are. */
+static void move_old_saves(void)
+{
+    static const char old_saves[] = "sdmc:/switch/opentricky/Saves";
+    char dir[1024], saves[1100];
+    struct stat st;
+    if (!ot_exe_dir(dir, sizeof dir) || !strcmp(dir, "sdmc:/switch/opentricky")) return;
+    snprintf(saves, sizeof saves, "%s%sSaves", dir, dir[strlen(dir) - 1] == '/' ? "" : "/");
+    if (stat(old_saves, &st) != 0 || !S_ISDIR(st.st_mode)) return;
+    if (stat(saves, &st) == 0) {
+        printf("saves: %s already there, %s left as it is\n", saves, old_saves);
+        return;
+    }
+    if (rename(old_saves, saves) == 0)
+        printf("saves: moved %s to %s\n", old_saves, saves);
+    else
+        printf("saves: could not move %s to %s (errno %d): move the folder by hand\n",
+               old_saves, saves, errno);
+}
+#endif
+
 void ot_host_init(void)
 {
 #ifdef __SWITCH__
     /* Output to a PC when started with nxlink (nxlink -s); otherwise to
-     * "SSX Tricky.log" beside the game from the very start, unbuffered, so a
+     * "SSXTNX.log" beside the game from the very start, unbuffered, so a
      * run that stops early still leaves a trace. LogFile=1 in settings.ini
      * later reopens the same file. */
     if (__nxlink_host.s_addr) {
@@ -739,7 +764,7 @@ void ot_host_init(void)
     } else {
         char dir[1024], path[1100];
         if (ot_exe_dir(dir, sizeof dir)) {
-            snprintf(path, sizeof path, "%s%sSSX Tricky.log", dir, dir[strlen(dir) - 1] == '/' ? "" : "/");
+            snprintf(path, sizeof path, "%s%sSSXTNX.log", dir, dir[strlen(dir) - 1] == '/' ? "" : "/");
             s_log_fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0644);
             if (s_log_fd >= 0) {
                 devoptab_list[STD_OUT] = &s_log_dev;
@@ -749,7 +774,8 @@ void ot_host_init(void)
             }
         }
     }
-    printf("SSX Tricky (OpenTrickyNX) starting: %s\n", s_argc > 0 ? s_argv[0] : "?");
+    printf("SSX Tricky (SSXTNX) starting: %s\n", s_argc > 0 ? s_argv[0] : "?");
+    move_old_saves();
     ot_switch_env_load();
     {
         static Thread t;

@@ -1,214 +1,188 @@
-<h1 align="center"><img width="500" height="500" alt="cover" src="https://github.com/user-attachments/assets/34789fa2-801a-4760-847c-a6e37ff9bf13" /></h1>
-
-<h1 align="center">OpenTricky Switch Edition</h1>
-
-> [!NOTE]
-> **This is a fork of [DevCrashDay/OpenTrickyNX](https://github.com/DevCrashDay/OpenTrickyNX).** All the original work — the
-> recompilation, the Switch port and the builder — is theirs. This fork adds QoL changes on top: races that run on the Switch's
-> stock clocks with no overclock, Switch button prompts, A-confirm / B-back menus, widescreen menus and some fixes.
-> See [CHANGELOG.md](CHANGELOG.md) for the details. Please report problems with these additions here, not upstream.
+<h1 align="center">SSXTNX</h1>
 
 <p align="center">
-  <b>The Switch port SSX Tricky never got.</b><br>
-  Built from the original xbox game, with its features restored, and everything a modern switch release would have.
-  <img width="800" height="450" alt="2025010805455200-A5A89B79BFFA76FE148972D7618499B2-ezgif com-video-to-webp-converter" src="https://github.com/user-attachments/assets/56fe884b-6ed3-4ec9-a8ec-c6baae86410d" />
-</p>
-<p align="center">
-  NEW: Easy to use builder for the .nro file. Go to: https://github.com/DevCrashDay/OpenTrickyNX/blob/main/docs/windows-guide.md
-  <img width="500" height="600" alt="2026-10-22 15_10_44-OpenTrickyNX Builder" src="https://github.com/user-attachments/assets/db132672-f53f-4713-b9ee-890416a0e807" />
-
+  <b>SSX Tricky running natively on the Nintendo Switch.</b><br>
+  A fork of <a href="https://github.com/DevCrashDay/OpenTrickyNX">OpenTrickyNX</a> by DevCrashDay, built on
+  <a href="https://github.com/GiZcesi/OpenTricky">OpenTricky</a> by GiZcesi.<br>
+  Widescreen, Switch controls and button prompts, rumble and two players, on the console's normal clocks.
 </p>
 
 <p align="center">
-  <img alt="Status: stable" src="https://img.shields.io/badge/status-stable-brightgreen">
+  <img alt="Status: playable" src="https://img.shields.io/badge/status-playable-brightgreen">
   <img alt="Platform: Nintendo Switch homebrew" src="https://img.shields.io/badge/platform-Nintendo%20Switch%20(homebrew)-e60012">
-  <img alt="Graphics: Vulkan or OpenGL" src="https://img.shields.io/badge/graphics-Vulkan%20(NVK)%20%C2%B7%20OpenGL-blue">
+  <img alt="Version: 1.0.0" src="https://img.shields.io/badge/version-1.0.0-lightgrey">
   <a href="LICENSE"><img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-green"></a>
 </p>
 
+> [!NOTE]
+> **SSXTNX is a fork of [OpenTrickyNX](https://github.com/DevCrashDay/OpenTrickyNX) by [DevCrashDay](https://github.com/DevCrashDay)**,
+> the SSX Tricky Switch port, which is itself built on [OpenTricky](https://github.com/GiZcesi/OpenTricky) by
+> [GiZcesi](https://github.com/GiZcesi) and [SSX Tricky PC](https://github.com/MatiasRiveraC/SSX-Tricky-PC) by
+> [MatiasRiveraC](https://github.com/MatiasRiveraC). The recompilation, the renderer and runtime, the Switch port and the
+> builder are all their work. This fork adds QoL changes and a browser installer on top, and is released with DevCrashDay's
+> permission. All credit for the port goes to them (see [Credits](#credits-and-acknowledgments)). Please report problems
+> with this version here, not upstream.
+
 > [!IMPORTANT]
-> **You need your own game.** No disc image, game code, music, video or ready-made `.nro` is distributed, and none will be.
-> You build the `.nro` yourself from a disc image (`.iso` or `.xiso`) of ***SSX Tricky* for the original Xbox, USA release**.
-> The build contains code translated from your copy of the game, so keep it to yourself.
+> **You need your own copy of SSX Tricky for the original Xbox (USA / NTSC version).** No disc image or game data is
+> included: the installer reads your copy in your browser and puts its files in the package for you. Keep the package
+> to yourself.
 
----
+## How to get it
 
-## Contents
+**👉 [Open the SSXTNX installer](https://sbananz.github.io/SSXTNX-installer/)**. It runs in Chrome, Edge or Firefox on
+any computer. Nothing to install, and no build.
 
-- [What is this?](#what-is-this)
-- [What works](#what-works)
-- [What you need](#what-you-need)
-- [Build](#build)
-- [Install and play](#install-and-play)
-- [Controls](#controls)
-- [Settings](#settings)
-- [Known issues](#known-issues)
-- [Other platforms](#other-platforms)
-- [Credits](#credits)
-- [Legal](#legal)
+**You need:**
+- Your own **SSX Tricky for the original Xbox, USA version**: a disc image (`.iso`, full dump or xiso) or the game's
+  files (the folder with `default.xbe` and `data`)
+- A **Switch with custom firmware** and the Homebrew Menu, with about **3.5 GB free** on the SD card
 
----
+**Then:**
+1. **Choose your game** on the installer page: your disc image, or the game folder. The page checks that it is the
+   USA release.
+2. **Create SSXTNX.zip** (about 3 GB). It downloads straight to your computer.
+3. **Extract the zip to the root of your SD card.** You get `sdmc:/switch/ssxtnx/`.
 
-## What is this?
+**Everything happens in your browser.** Your disc image and game files are read on your own computer and are
+**never uploaded** anywhere. The page only downloads the SSXTNX program and checks its fingerprint. It then copies
+your files straight into the zip on your computer. After the first visit, it even works offline.
 
-OpenTrickyNX runs *SSX Tricky* (2001) natively on the Switch. It is not an emulator: the game's own Xbox code is translated to C with
-[xboxrecomp](https://github.com/sp00nznet/xboxrecomp) and compiled for the Switch's ARM CPU. The Xbox's graphics, sound and input
-hardware is reimplemented on Vulkan (Mesa NVK) or OpenGL, SDL2 audio and SDL2 controllers, through devkitPro's libnx.
+**Only this exact game executable works**, because SSXTNX is translated from it:
 
-It is built on [**OpenTricky**](https://github.com/GiZcesi/OpenTricky), the PC port by GiZcesi, which continues
-[SSX Tricky PC](https://github.com/MatiasRiveraC/SSX-Tricky-PC) by MatiasRiveraC. Everything OpenTricky restores (fog, lens flares,
-colours and more) comes along.
-
-## What works
-
-- **Plays on Switch hardware**: boot, menus, sound, saves and races.
-- **Runs on stock clocks**: no overclock needed. On stock clocks races are drawn at 30 fps, with the physics and controls
-  still at the original 60 Hz; the original 60 fps needs an overclock and `OT_FPS30=0` or `3`. The game's x86 registers live in the Switch CPU's own registers, so the
-  translated code runs about three times faster than a straight translation.
-- **Switch buttons**: on-screen prompts drawn as Switch buttons, and A confirms / B goes back in the menus.
-- **Two renderers**: Vulkan through Mesa NVK (the one tested at 60 fps) and OpenGL through Mesa Nouveau.
-- **Two players**: a second controller is player 2.
-- **Frame counter**: an optional in-game fps display.
-- **Easy Windows builder**: `OpenTrickyNX Builder.bat` opens a window that installs the tools, builds the game from your disc
-  and copies it to your SD card ([step-by-step guide](docs/windows-guide.md)).
-- **Home-menu icon**: an optional `.nsp` forwarder, so the game starts from the home menu as a full application.
-
-## What you need
-
-| | |
+| USA `default.xbe` | |
 |---|---|
-| **A computer** | Windows, Linux or macOS, with **Docker** (Docker Desktop on Windows and macOS, started before the build). It provides the Switch compiler (devkitPro's `devkitpro/devkita64` image, about 3 GB, downloaded on the first build). |
-| **On Windows** | [MSYS2](https://www.msys2.org/), with these packages (run in its **UCRT64** shell):<br>`pacman -S --needed mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-capstone mingw-w64-ucrt-x86_64-python-numpy mingw-w64-ucrt-x86_64-python-pillow mingw-w64-ucrt-x86_64-binutils` |
-| **On Linux or macOS** | Python 3 with `capstone`, `numpy` and `pillow` (`python3 -m pip install capstone numpy pillow`), and binutils (`objdump`). |
-| **For Vulkan** | The `mesa-switch-nvk-sdk` download from this repository's latest "Mesa NVK SDK" run ([Actions](https://github.com/DevCrashDay/OpenTrickyNX/actions) tab). Unzip it and keep its `portlibs/switch` folder. |
-| **The game** | A disc image of your own ***SSX Tricky* Xbox disc, USA release**. The PS2, GameCube, PAL and Japanese versions won't work. |
-| **The console** | A Switch running custom firmware with the Homebrew Menu. |
+| SHA-256 | `0128bbf6f86cc27307156f9206245115a9950541317d05b7037cab6ef063c84a` |
+| SHA-1 | `0b68516a3ac825049d906adbbc523673e46e2eb0` |
+| Size | 1,847,296 bytes (title ID `45410004`) |
 
-## Build
+The PAL and Japanese releases and modified copies are refused, and the page tells you which one you have.
 
-Get the source: `git clone https://github.com/DevCrashDay/OpenTrickyNX.git`, or the source `.zip` of the
-[latest release](https://github.com/DevCrashDay/OpenTrickyNX/releases).
+**Updating:** on the installer page, choose your game again (only `default.xbe` is needed) and press
+**Create SSXTNX-update.zip**. It holds only the new `SSXTNX.nro`, README and licences, so your settings and saves stay
+as they are. Extract it the same way.
 
-**Windows, the easy way:** double-click **`OpenTrickyNX Builder.bat`**. A window installs the tools, builds the game from your
-disc and copies it to your SD card, with no commands to type. [docs/windows-guide.md](docs/windows-guide.md) walks through it.
+**Coming from OpenTrickyNX** (`sdmc:/switch/opentricky/`, `SSX Tricky.nro`)? Install SSXTNX as above. On its first
+start it moves your saves over from `opentricky/Saves` by itself. After that you can delete the old `opentricky` folder.
 
-**Windows by hand** (PowerShell, in the OpenTrickyNX folder, with the tools from [What you need](#what-you-need)), Vulkan renderer:
+## Playing
 
-```powershell
-$env:VULKAN = "1"
-$env:NVK_SDK = "C:\path\to\portlibs\switch"
-.\build_switch.bat "C:\path\to\SSX Tricky (USA).iso"
-```
+On the Switch, **hold R while starting any game** to open the Homebrew Menu, then pick **SSX Tricky (SSXTNX)**.
+(Starting it from the Album doesn't give it enough memory.)
 
-Leave out the two `$env:` lines for the OpenGL renderer.
+> [!WARNING]
+> Your saves are in `switch/ssxtnx/Saves/` on the SD card. Don't delete that folder.
+> To update to a new version, just replace `SSXTNX.nro`.
 
-**Linux or macOS**:
+## What's in it
 
-```bash
-VULKAN=1 NVK_SDK=/path/to/portlibs/switch ./build_switch.sh "path/to/SSX Tricky (USA).iso"
-```
-
-The script reads `default.xbe` from your disc image, translates it to C (about 3 minutes), and compiles
-`dist/switch/opentricky/SSX Tricky.nro` (10 to 20 minutes the first time, then only what changed).
-
-| Build option | |
-|---|---|
-| `SWITCH_JOBS=2` | Compiles fewer files at once. Use it when the build stalls because Docker is short of memory. |
-| `SWITCH_OPTS="..."` | CMake options for the build folder, which keeps them, e.g. `-DOT_GUEST_REGS=OFF -DOT_FAST_MEMCHECK=OFF` to turn the speed options off. |
-| `GLSLANG_DIR` | glslang built for the Switch (Vulkan only). Without it the first Vulkan build makes one in `build/glslang-switch`. |
-
-In PowerShell set them as `$env:SWITCH_JOBS = "2"`. [docs/switch.md](docs/switch.md) has the details.
-
-## Install and play
-
-1. Copy `dist/switch/opentricky/` to `sdmc:/switch/` on the SD card.
-2. Extract your disc into a folder named `game` inside it, so that `sdmc:/switch/opentricky/game/default.xbe` exists
-   (with extract-xiso: `extract-xiso -x "SSX Tricky (USA).iso" -d game`). An `.iso` in `sdmc:/switch/opentricky/` works too, when there is
-   no `game` folder.
-3. Hold **R** while starting any installed game to open the Homebrew Menu **over a game**, then start *SSX Tricky (OpenTricky)*.
-   Started from the album, homebrew doesn't get enough memory: the game says so and stops.
-
-**Home-menu icon (optional):** `build_switch_nsp.bat "C:\path\to\prod.keys" "C:\path\to\cover.png"` (or `./build_switch_nsp.sh`) makes
-`dist/switch/SSX Tricky.nsp`, which starts the `.nro` as a full application, with no holding R. It is made with your console's own keys,
-so keep it to yourself. See [docs/switch.md](docs/switch.md#a-home-menu-icon-optional).
+- 🏂 **Runs on the Switch's normal clocks**, no overclock: races are drawn at 30 FPS while the game still runs at its
+  original 60 Hz underneath, and the menus run at 60. The original 60 FPS in races needs an overclock (see Settings).
+- 📺 **Widescreen**, menus included (the game's own 16:9 layout).
+- 🎮 **Switch controls**: Switch button prompts everywhere, a Pro Controller on the controller page and in the trick
+  tutorial, A to confirm and B to go back in every menu, and the PS2 riding layout.
+- 📳 **Rumble** on every controller: Joy-Cons, Pro Controller and handheld.
+- 👥 **Two players**: connect a second controller and the game offers two-player races.
+- 💾 **Saves, music and speech** all work. Everything [OpenTricky](https://github.com/GiZcesi/OpenTricky) restores
+  (fog, lens flares, colours and more) comes along.
 
 ## Controls
 
-Joy-Cons (attached or held together), a Pro Controller or a single Joy-Con held sideways all work as an Xbox pad:
-**ZL / ZR** are the triggers, **+** is Start and **−** is Back. The bindings are in `settings.ini`, as on Windows.
+| Riding | |
+|---|---|
+| **B** | Jump |
+| **Y** | Boost / tweak |
+| **L R ZL ZR** | Grabs (together for more grabs) |
+| **Left stick** | Turn, crouch |
+| **D-pad** | Spins and flips |
+| **−** | Reset |
+| **+** | Pause |
 
-- **Every menu** uses the Nintendo buttons: **A** confirms, **B** goes back, including the race's pause menu and results
-  (`OT_MENU_AB=0` puts them back by position).
-- **Riding** keeps every button where it is, by position: **B** jumps (the Xbox's bottom button), **Y** boosts and tweaks.
-- **Menus are widescreen**: the game's own 16:9 menu layout (`XBOX_WIDE_MENUS=4:3` for the original, `0` stretched).
-- **On-screen buttons** are drawn as Switch buttons (A B X Y, L R, ZL ZR, − +), each showing the button that
-  actually does it (`XBOX_BUTTON_ICONS=0` for the original Xbox ones).
+The buttons work **by position, like the Xbox pad** (the Switch's B is where the Xbox A was, and so on), and the
+on-screen prompts show the Switch button to press. Menus use **A** to confirm and **B** to go back. Joy-Cons and the
+Pro Controller both work.
 
-**Two players:** hold **−** and press **+** on any controller to open the console's Controllers screen and choose players 1 and 2, then pick a
-two-player race in the game.
+**Two players:** connect a second controller, or hold **−** and **+** together to open the console's Controllers
+screen and choose players 1 and 2 (a Joy-Con each, held sideways, works). Then pick a two-player event in the game.
 
 ## Settings
 
-Everything lives in `sdmc:/switch/opentricky/`:
+All the settings are in **`SSX Tricky env.txt`** in `switch/ssxtnx/` on the SD card, each one explained. Open it with
+Notepad. Popular ones:
 
-| | |
+| Setting | What it does |
 |---|---|
-| `SSX Tricky env.txt` | Read at start, one `KEY=VALUE` per line. The build copies it there with every option listed. |
-| `settings.ini` | Optional: the same file as on PC ([settings guide](https://opentricky.com/settings)). Write only the lines you change. |
-| `Saves/` | Your saved games. |
-| `SSX Tricky.log` | What the game reports, for bug reports. |
+| `XBOX_SHOW_FPS=1` | Shows the frame rate in the corner. |
+| `OT_FPS30=0` | Draws every frame in races too (needs an overclock to hold 60). `3` goes up to 60 while there is time. |
+| `OT_CPU_MHZ=1785`, `OT_GPU_MHZ=768`, `OT_MEM_MHZ=1600` | Overclock, for 60 FPS races. More heat and battery. |
+| `OT_MENU_AB=0` | Menus by position too (B confirms, A goes back), as on the Xbox pad. |
+| `XBOX_BUTTON_ICONS=0` | The original Xbox button prompts. |
+| `XBOX_WIDE_MENUS=4:3` | The original 4:3 menus. |
 
-Useful lines in `SSX Tricky env.txt`:
+To turn a setting on, remove the `#` in front of it.
 
-| | |
+## If something goes wrong
+
+| Problem | Try |
 |---|---|
-| `XBOX_SHOW_FPS=1` | The frame rate in the top-left corner of the picture (off by default). |
-| `OT_FPS30=2` | Races at a steady 30 fps with the physics and controls still at 60 Hz (the default, smooth on stock clocks). `3`: 30, going up to 60 while there is time. `0`: render every update. Menus are always 60. |
-| `OT_CPU_MHZ`, `OT_GPU_MHZ`, `OT_MEM_MHZ` | Unset: the Switch's stock clocks (the default, no overclock needed). To overclock: e.g. `1785`, `768`, `1600`, for more heat and battery. |
-| `XBOX_PERF=1` | A timing summary in the log every 2 seconds. |
-| `XBOX_PROFILE=60,20` | From 60 s after start, for 20 s, logs where each thread spends its time. |
+| The installer refuses your game | It shows a code: your copy is not the USA release (see the table above), or it is damaged or modified. Include that code in a bug report. |
+| The installer can't save the download | Use a normal (not private) window of Chrome, Edge or Firefox, with about 3.5 GB free on the computer. |
+| "Not enough memory" on the Switch | Start it by holding R over a game, not from the Album. |
+| Black screen or broken picture | `XBOX_VK_PRESENT=fb` in the settings file |
+| Stutter the first time an effect appears | Normal on the first race of each kind: the shaders are compiled once and kept in `vk_pipeline.cache`. |
+| Crackling music or speech | `XBOX_AUDIO_QUEUE=12` |
 
-## Known issues
+More switches are in the "Speed and troubleshooting" section of the settings file.
 
-- **Snowdream** flashes white now and then while riding, more often in the 30 fps race mode. Its grey sky is as on the Xbox.
-- **Shader stutter (Vulkan)**: the first time an effect appears its shader is compiled, so the first race of each kind can stutter. The
-  compiled pipelines are kept in `vk_pipeline.cache`, and later races are smooth.
-- **Not on the Switch yet**: post-processing, SMAA and soft shadows.
-- **Two players**: needs more testing. Four-player split screen is not available.
+**Reporting a bug:** make it happen again, and [open an issue](https://github.com/sBananz/OpenTrickyNX/issues) with
+what you did, what happened, and `SSXTNX.log` from the SD card.
 
-Please report what you see in [Issues](https://github.com/DevCrashDay/OpenTrickyNX/issues): what you did, what happened, and
-`SSX Tricky.log`.
+**Known issues:**
+- **Snowdream** flashes white now and then while riding, more often at 30 FPS. Its grey sky is how the Xbox version looks.
+- **Race HUD animations** (score pulses, banner fades) run at half speed at 30 FPS, as when the original game drops frames.
+- **Not on the Switch yet:** post-processing, SMAA and soft shadows. Four-player split screen is not available.
 
-## Other platforms
+## Building it yourself
 
-- **Windows**: the original Direct3D 11 build is unchanged. `build.bat "C:\path\to\SSX Tricky (USA).iso"`, see [docs/building.md](docs/building.md),
-  or get the ready-made PC releases from [OpenTricky](https://github.com/GiZcesi/OpenTricky/releases).
-- **Linux (native)**: the same sources build with SDL2 and OpenGL or Vulkan, see [docs/switch.md](docs/switch.md#building-on-linux).
+You don't need to: the installer has the ready-made program. To build `SSXTNX.nro` from source anyway, see
+**[docs/building.md](docs/building.md)** (Linux, macOS, Windows by hand), or use the Windows
+**[SSXTNX Builder](docs/windows-guide.md)**. building.md also explains how the port works. The PC version of the game
+is [OpenTricky](https://github.com/GiZcesi/OpenTricky).
 
-## Credits
+## Credits and acknowledgments
+
+SSXTNX stands on the work of these projects and people:
 
 | Who | What |
 |---|---|
-| [**GiZcesi**](https://github.com/GiZcesi) | [OpenTricky](https://github.com/GiZcesi/OpenTricky), the PC port this Switch version is built on ([Discord](https://discord.gg/r38sThsqnj), [Ko-fi](https://ko-fi.com/giz_music/)). |
-| [**MatiasRiveraC**](https://github.com/MatiasRiveraC) | Creator of [SSX Tricky PC](https://github.com/MatiasRiveraC/SSX-Tricky-PC), the port OpenTricky continues: the recompilation, runtime, renderer, launcher and the reverse-engineering work. |
-| [**sp00nznet**](https://github.com/sp00nznet) | [xboxrecomp](https://github.com/sp00nznet/xboxrecomp), the static recompiler and Xbox runtime everything is built on (MIT). |
-| [**xemu**](https://xemu.app) | The GPU and audio emulation that parts of the renderer and the audio are adapted from (LGPL-2.1-or-later), and the accuracy reference. |
-| [**devkitPro**](https://devkitpro.org/) | devkitA64, libnx and the Switch ports of SDL2 and Mesa. |
+| [**DevCrashDay**](https://github.com/DevCrashDay) | [**OpenTrickyNX**](https://github.com/DevCrashDay/OpenTrickyNX), the SSX Tricky Switch port this is: the Switch platform layer (libnx entry, settings file, clocks, audio, input, Mesa NVK renderer work, Switch save fixes), the build scripts and the Windows builder (GPL-3.0-only). |
+| [**GiZcesi**](https://github.com/GiZcesi) | [**OpenTricky**](https://github.com/GiZcesi/OpenTricky), the PC port OpenTrickyNX is built on ([Discord](https://discord.gg/r38sThsqnj), [Ko-fi](https://ko-fi.com/giz_music/)). |
+| [**MatiasRiveraC**](https://github.com/MatiasRiveraC) | [SSX Tricky PC](https://github.com/MatiasRiveraC/SSX-Tricky-PC), the recompilation OpenTricky continues: the runtime, renderer, launcher and the reverse engineering. |
+| [**sp00nznet**](https://github.com/sp00nznet) | [**xboxrecomp**](https://github.com/sp00nznet/xboxrecomp), the static recompiler and Xbox runtime this whole port is built on (MIT). |
+| [**sBananz**](https://github.com/sBananz) | [**SSX3NX**](https://github.com/sBananz/SSX3NX), where the stock-clock races, Switch prompts, A/B menus, rumble and the Pro Controller pictures come from, and the installer. |
+| [**xemu**](https://xemu.app) | The Xbox GPU and audio emulation that parts of the renderer and audio are adapted from (LGPL-2.1-or-later), and the accuracy reference. |
+| [**devkitPro**](https://devkitpro.org/) | devkitA64, libnx and the Switch portlibs. |
+| [**Mesa**](https://mesa3d.org/) | The NVK Vulkan driver, and its Switch build. |
 | **Jorge Jimenez et al.** | [SMAA](https://www.iryoku.com/smaa/) (MIT). |
 | [RmlUi](https://github.com/mikke89/RmlUi), [SDL](https://www.libsdl.org/), [FreeType](https://freetype.org/) | The PC launcher's interface, window and input, and text (MIT, zlib, FreeType License). |
 | [Capstone](https://www.capstone-engine.org/), [Ghidra](https://ghidra-sre.org/) | Disassembly and reverse engineering. |
-| **DevCrashDay** | OpenTrickyNX: the Switch port. |
+| **EA Canada** | For making *SSX Tricky*. |
 
-See [CONTRIBUTORS.md](CONTRIBUTORS.md).
+See also [CONTRIBUTORS.md](CONTRIBUTORS.md).
+
+🤖 The SSXTNX changes were made with AI assistance from **Claude** (Anthropic).
 
 ## Legal
 
-- OpenTrickyNX is an unofficial fan project. It is not affiliated with or endorsed by Electronic Arts, EA Canada, Microsoft or Nintendo.
-  *SSX* and *SSX Tricky* are trademarks of Electronic Arts, Xbox is a trademark of Microsoft, and Nintendo Switch is a trademark of Nintendo.
-- **No disc image, game code, music or video is distributed.** You need your own copy of the game.
-- Licences: the code is under the **GNU General Public License v3.0 only** (`GPL-3.0-only`, see [LICENSE](LICENSE)), unless a file says otherwise.
-  `xboxrecomp/` keeps its MIT licence (`xboxrecomp/LICENSE`). Files adapted from xemu stay under LGPL-2.1-or-later, as their headers say. SMAA is MIT.
-  The PC launcher uses RmlUi (MIT), SDL 3 (zlib), FreeType (FreeType License) and fonts under the SIL Open Font License;
-  their licences are in `port/third_party/` and `port/launcher/app/ui/fonts/`.
+- SSXTNX is an unofficial fan project. It is not affiliated with or endorsed by Electronic Arts, EA Canada, Microsoft or Nintendo.
+  *SSX* and *SSX Tricky* are trademarks of Electronic Arts, Xbox is a trademark of Microsoft, and Nintendo Switch is a trademark of
+  Nintendo.
+- **No disc image, game data, music or video is distributed**, and neither is the original game executable. You need your own
+  legally obtained copy of the game. The installer reads it only inside your browser and never uploads it. The package it makes
+  holds your own game files, so it is for your own use and must not be shared.
+- Licences: the code is under the **GNU General Public License v3.0 only** (`GPL-3.0-only`, see [LICENSE](LICENSE)), unless a file
+  says otherwise. `xboxrecomp/` keeps its MIT licence (`xboxrecomp/LICENSE`). Files adapted from xemu stay under LGPL-2.1-or-later,
+  as their headers say. SMAA is MIT. The PC launcher uses RmlUi (MIT), SDL 3 (zlib), FreeType (FreeType License) and fonts under the
+  SIL Open Font License; their licences are in `port/third_party/` and `port/launcher/app/ui/fonts/`.
   Portions of this software are copyright © 2026 The FreeType Project (https://freetype.org). All rights reserved.
 - Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.

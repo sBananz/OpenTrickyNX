@@ -72,8 +72,16 @@ XBM_LESSON_L1      RCDATA "@SSX_BTNICONS_PADS@/xb_lesson_l1.png"
 XBM_LESSON_L2      RCDATA "@SSX_BTNICONS_PADS@/xb_lesson_l2.png"
 XBM_LESSON_DPAD_V  RCDATA "@SSX_BTNICONS_PADS@/xb_lesson_dpad_v.png"
 XBM_LESSON_DPAD_H  RCDATA "@SSX_BTNICONS_PADS@/xb_lesson_dpad_h.png"
+/* The Nintendo style's: the Switch Pro Controller, pads/make_nx_lesson.py. */
+NXP_LESSON_PAD     RCDATA "@SSX_BTNICONS_PADS@/nx_lesson_pad.png"
+NXP_LESSON_RING    RCDATA "@SSX_BTNICONS_PADS@/nx_lesson_ring.png"
+NXP_LESSON_L1      RCDATA "@SSX_BTNICONS_PADS@/nx_lesson_l1.png"
+NXP_LESSON_L2      RCDATA "@SSX_BTNICONS_PADS@/nx_lesson_l2.png"
+NXP_LESSON_DPAD_V  RCDATA "@SSX_BTNICONS_PADS@/nx_lesson_dpad_v.png"
+NXP_LESSON_DPAD_H  RCDATA "@SSX_BTNICONS_PADS@/nx_lesson_dpad_h.png"
 PSM_CONFIG         RCDATA "@SSX_BTNICONS_PADS@/ps_config.png"
 XBM_CONFIG         RCDATA "@SSX_BTNICONS_PADS@/xb_config.png"
+NXP_CONFIG         RCDATA "@SSX_BTNICONS_PADS@/nx_config.png"
 
 /* The PS2 button pictures (XBOX_BUTTON_ICONS=ps2, assets/btnicons/ps2/),
  * unless -DSSX_PS2_BUTTONS=OFF. */

@@ -2,6 +2,22 @@
 
 All notable changes to OpenTricky. Versions follow [Semantic Versioning](https://semver.org/); `-unstable` marks test releases.
 
+## [1.0.0] — 2026-12-17
+
+The Switch version is now **SSXTNX**, with a browser installer: [sbananz.github.io/SSXTNX-installer](https://sbananz.github.io/SSXTNX-installer/) makes the SD card package from your own USA Xbox copy, with no build. SSXTNX is a fork of [OpenTrickyNX](https://github.com/DevCrashDay/OpenTrickyNX) by DevCrashDay, released with their permission.
+
+### New
+- **Rumble (Switch)** on every controller: Joy-Cons, Pro Controller and handheld.
+- **Pro Controller pictures (Switch)** on Options > Configure Controller and in the trick tutorial.
+
+### Fixed
+- **Two players (Switch)**: a second controller is now seen, so Single Event offers two-player races.
+- **Trick tutorial (Switch)**: the buttons stay where they are while riding, as in a race.
+
+### Changed
+- **New name and folder (Switch)**: `sdmc:/switch/ssxtnx/SSXTNX.nro`, log `SSXTNX.log`. On its first start it moves your saves over from `sdmc:/switch/opentricky/Saves`.
+- **The ready-made `SSXTNX.nro`** is attached to each release (no game data). You can still build it yourself.
+
 ## [0.2.0] — 2026-12-13
 
 ### Fixed

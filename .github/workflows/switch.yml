@@ -1,4 +1,4 @@
-# Build check of the Linux and Nintendo Switch ports (docs/switch.md).
+# Build check of the Linux and Nintendo Switch ports (docs/building.md).
 #
 # The translated game is made from each player's own disc and is never in the
 # repository, so these builds link stubs in its place (SSX_STUB_GEN): they show
@@ -44,4 +44,4 @@ jobs:
       - name: Build
         run: cmake --build port/build-switch -j "$(nproc)"
       - name: The .nro is there
-        run: test -s "port/build-switch/SSX Tricky.nro"
+        run: test -s "port/build-switch/SSXTNX.nro"

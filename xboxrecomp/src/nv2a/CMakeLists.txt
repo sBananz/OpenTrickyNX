@@ -40,3 +40,18 @@ target_link_libraries(xbox_nv2a PUBLIC xbox_d3d8)
 if(WIN32)
     target_link_libraries(xbox_nv2a PRIVATE kernel32)
 endif()
+# Switch: libpng (devkitPro portlibs, switch-libpng) decodes the Nintendo
+# style's Configure Controller picture (nv2a_btnicons.c). Without it the
+# Switch build keeps the original picture there.
+if(NINTENDO_SWITCH)
+    find_path(BTNICONS_PNG_INCLUDE png.h)
+    find_library(BTNICONS_PNG_LIBRARY png)
+    find_library(BTNICONS_Z_LIBRARY z)
+    if(BTNICONS_PNG_INCLUDE AND BTNICONS_PNG_LIBRARY AND BTNICONS_Z_LIBRARY)
+        target_include_directories(xbox_nv2a PRIVATE ${BTNICONS_PNG_INCLUDE})
+        target_compile_definitions(xbox_nv2a PRIVATE BTNICONS_LIBPNG=1)
+        target_link_libraries(xbox_nv2a PRIVATE ${BTNICONS_PNG_LIBRARY} ${BTNICONS_Z_LIBRARY} m)
+    else()
+        message(STATUS "libpng not found: the Switch Pro Controller picture is left out")
+    endif()
+endif()

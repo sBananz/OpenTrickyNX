@@ -3,13 +3,13 @@
 #
 #   Switch (devkitPro, devkitA64 + libnx + switch-sdl2 + switch-mesa):
 #     aarch64-none-elf-cmake -S port -B port/build-switch -DCMAKE_BUILD_TYPE=Release
-#     cmake --build port/build-switch -j      -> "SSX Tricky.nro"
+#     cmake --build port/build-switch -j      -> "SSXTNX.nro"
 #   Linux (SDL2, OpenGL):
 #     cmake -S port -B port/build-linux -DCMAKE_BUILD_TYPE=Release
 #
 # The Win32 calls the game's host code makes come from xboxrecomp's platform
 # layer plus port/src/posix/ (headers named after the Windows ones, so the
-# shared sources keep their includes). See docs/switch.md.
+# shared sources keep their includes). See docs/building.md.
 # ============================================================================
 
 set(CMAKE_C_STANDARD 11)
@@ -59,7 +59,7 @@ if(NOT RECOMP_GEN_SOURCES AND NOT SSX_STUB_GEN)
     message(FATAL_ERROR
         "port/src/recomp/gen/ is empty: the translated game code has not been "
         "generated yet. It is made from your own copy of the game and is never "
-        "stored in this repository -- see docs/switch.md.")
+        "stored in this repository -- see docs/building.md.")
 endif()
 
 set(GAME_SOURCES
@@ -210,7 +210,7 @@ if(NINTENDO_SWITCH)
         set(OT_VERSION "0.0.0")
     endif()
     nx_generate_nacp(ssx_tricky.nacp
-        NAME "SSX Tricky (OpenTricky)"
+        NAME "SSX Tricky (SSXTNX)"
         AUTHOR "OpenTricky contributors"
         VERSION "${OT_VERSION}")
     set(_nro_icon "")
@@ -218,7 +218,7 @@ if(NINTENDO_SWITCH)
         set(_nro_icon ICON "${CMAKE_CURRENT_SOURCE_DIR}/assets/switch/icon.jpg")
     endif()
     nx_create_nro(${PROJECT_NAME}
-        OUTPUT "${CMAKE_BINARY_DIR}/SSX Tricky.nro"
+        OUTPUT "${CMAKE_BINARY_DIR}/SSXTNX.nro"
         NACP ssx_tricky.nacp
         ROMFS "${CMAKE_BINARY_DIR}/romfs"
         ${_nro_icon})
@@ -226,6 +226,6 @@ if(NINTENDO_SWITCH)
     # next to the .nro: addresses, sizes and names only.
     add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         COMMAND sh -c "\"$0\" -n -S --defined-only \"$1\" | grep ' [TtWw] ' > \"$2\""
-                "${CMAKE_NM}" "$<TARGET_FILE:${PROJECT_NAME}>" "${CMAKE_BINARY_DIR}/SSX Tricky.sym"
+                "${CMAKE_NM}" "$<TARGET_FILE:${PROJECT_NAME}>" "${CMAKE_BINARY_DIR}/SSXTNX.sym"
         VERBATIM)
 endif()

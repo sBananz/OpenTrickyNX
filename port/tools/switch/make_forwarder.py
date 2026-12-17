@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """A home-menu entry for OpenTricky on the Switch: an installable .nsp that
-starts sdmc:/switch/opentricky/SSX Tricky.nro (a "forwarder").
+starts sdmc:/switch/ssxtnx/SSXTNX.nro (a "forwarder").
 
     make_forwarder.py --keys prod.keys --cover cover.png \
         --nso forwarder.nso --npdm forwarder.npdm --out "OpenTricky.nsp"

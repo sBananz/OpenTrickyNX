@@ -14,6 +14,9 @@
 #else
 #include "platform/xbox_winnt.h"
 #endif
+#ifdef BTNICONS_LIBPNG
+#include <png.h>                /* the Switch: the Nintendo style's Configure Controller picture */
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -199,6 +202,21 @@ static const LessonStyle k_lesson_xb = {
       { 26, -2 }, { 125, -2 }, { 57, 74 }, { 78, 74 }, { 68, 84 }, { 68, 63 } },
     0,
 };
+/* MODE_NX: the Switch Pro Controller (the Configure Controller picture's
+ * artwork) and gold markers around its buttons, by position as everywhere in
+ * game (Xbox A = Switch B, B = A, X = Y, Y = X, White = L, LT = ZL):
+ * resources "NXP_LESSON_*", pads/make_nx_lesson.py, positions pads/nx_lesson.txt;
+ * loaded by libpng on the Switch (load_res_png). */
+static const LessonStyle k_lesson_nx = {
+    "nintendo",
+    { "NXP_LESSON_PAD", "NXP_LESSON_RING", "NXP_LESSON_L2", "NXP_LESSON_L1",
+      "NXP_LESSON_DPAD_V", "NXP_LESSON_DPAD_H" },
+    { { 0, 0, 206, 151 }, { 0, 153, 22, 21 }, { 24, 153, 45, 19 }, { 71, 153, 55, 21 },
+      { 128, 153, 16, 14 }, { 146, 153, 14, 16 } },
+    { { 24, -3 }, { 137, -3 }, { 145, 63 }, { 160, 50 }, { 129, 50 }, { 145, 36 },
+      { 21, 12 }, { 130, 12 }, { 53, 81 }, { 71, 81 }, { 61, 91 }, { 61, 73 } },
+    0,
+};
 #define LESSON_CLEAR_H 180          /* rows 0-179: the Duke, its markers and unused rings */
 static Img g_lesson[N_LESSON];
 static const LessonStyle *g_ls;     /* the style's, once loaded (lesson_ready) */
@@ -380,6 +398,42 @@ static int load_res(const char *name, Img *out)
 }
 #endif
 
+/* The Nintendo style's Configure Controller picture (NXP_CONFIG, the Switch
+ * Pro Controller) on the Switch: the resource (romfs:/res, through
+ * win32_compat's FindResourceA) decoded by libpng. Only this picture: the
+ * other styles' drawings stay Windows-only (load_res). */
+#ifdef BTNICONS_LIBPNG
+static int load_res_png(const char *name, Img *out)
+{
+    HRSRC r = FindResourceA(NULL, name, MAKEINTRESOURCEA(10));
+    HGLOBAL g = r ? LoadResource(NULL, r) : NULL;
+    const void *p = g ? LockResource(g) : NULL;
+    png_image im;
+    if (!p) return 0;
+    memset(&im, 0, sizeof im);
+    im.version = PNG_IMAGE_VERSION;
+    if (!png_image_begin_read_from_memory(&im, p, SizeofResource(NULL, r)))
+        return 0;
+    im.format = PNG_FORMAT_RGBA;
+    if (!im.width || !im.height || im.width > 1024 || im.height > 1024 ||
+        !(out->rgba = (uint8_t *)malloc(PNG_IMAGE_SIZE(im)))) {
+        png_image_free(&im);
+        return 0;
+    }
+    if (!png_image_finish_read(&im, NULL, out->rgba, 0, NULL)) {
+        png_image_free(&im);
+        free(out->rgba);
+        out->rgba = NULL;
+        return 0;
+    }
+    out->w = (int)im.width;
+    out->h = (int)im.height;
+    return 1;
+}
+#elif defined(_WIN32)
+#define load_res_png load_res
+#endif
+
 /* LB / RB (L1 / R1) shown wide in the race / trick HUD: their letters are
  * drawn at the triggers' cap height and stroke there (measured on the
  * drawings as the HUD shows them, in units: modern LB cap 8.21 / stroke 1.76
@@ -431,7 +485,8 @@ static void thin_letters(const Img *im, Img *out)
 /* Configure Controller (options menu): shape 61 of the front end's atlas,
  * texels (0,0)-(218,171), the pad and its legend lines, gets the style's
  * picture (4x, pasted texel for texel; port/assets/btnicons/pads/
- * make_config.py; the PS2 one: port/assets/btnicons/ps2/ps2_config.png). The labels'
+ * make_config.py; the PS2 one: port/assets/btnicons/ps2/ps2_config.png;
+ * Nintendo: nx_config.png, the Pro Controller with the modern style's lines). The labels'
  * layout that matches it is ps2legend.c's. */
 #define CFG_W 218
 #define CFG_H 171
@@ -441,6 +496,7 @@ static const char *cfg_res(void)
     case MODE_PS2: return "PS2_CONFIG";
     case MODE_PS: return "PSM_CONFIG";
     case MODE_MODERN: return "XBM_CONFIG";
+    case MODE_NX: return "NXP_CONFIG";      /* the modern style's labels */
     default: return NULL;
     }
 }
@@ -456,7 +512,8 @@ static void smooth(Img *im);
  * rounded L / R and ZL / ZR, - and + in dark circles, a grey D-pad and
  * grey sticks (they sit on the replay help's dark panel, as lighten_body
  * says for the other styles). It needs no PNG decoder, so the Switch build,
- * which has no WIC, gets icons too.
+ * which has no WIC, gets icons too. The one picture it has is Configure
+ * Controller's Switch Pro Controller (NXP_CONFIG, libpng on the Switch).
  *
  * Which Switch button each Xbox glyph names: the controller is read by
  * position (ot_pad.c), so in game Xbox A (bottom) = Switch B, B = A,
@@ -742,9 +799,15 @@ static void load_icons(void)
     int b, pad = g_mode == MODE_PS ? 1 : 0;
     g_icons_loaded = 1;
     if (g_mode == MODE_DEBUG) return;
-    if (g_mode == MODE_NX) { nx_load(); return; }
+    if (g_mode == MODE_NX) nx_load();
     if (cfg_res()) {
-        if (!load_res(cfg_res(), &g_cfg) || g_cfg.w != CFG_W * SCALE || g_cfg.h != CFG_H * SCALE) {
+        int ok;
+#if defined(_WIN32) || defined(BTNICONS_LIBPNG)
+        ok = g_mode == MODE_NX ? load_res_png(cfg_res(), &g_cfg) : load_res(cfg_res(), &g_cfg);
+#else
+        ok = load_res(cfg_res(), &g_cfg);
+#endif
+        if (!ok || g_cfg.w != CFG_W * SCALE || g_cfg.h != CFG_H * SCALE) {
             fprintf(stderr, "[BTNICONS] picture %s missing or not %dx%d: Configure Controller keeps the Duke\n",
                     cfg_res(), CFG_W * SCALE, CFG_H * SCALE);
             free(g_cfg.rgba);
@@ -753,6 +816,7 @@ static void load_icons(void)
             smooth(&g_cfg);             /* sampled nearest neighbour: smoothed as the lesson pad */
         }
     }
+    if (g_mode == MODE_NX) return;      /* its icons are drawn (nx_load) */
     if (g_mode == MODE_PS2) {
         int set;
         char name[32];
@@ -836,11 +900,15 @@ static void smooth(Img *im)
 static BOOL CALLBACK lesson_load(PINIT_ONCE once, PVOID param, PVOID *ctx)
 {
     const LessonStyle *ls = g_mode == MODE_PS2 ? &k_lesson_ps2 : g_mode == MODE_PS ? &k_lesson_ps :
-                            g_mode == MODE_MODERN ? &k_lesson_xb : NULL;
+                            g_mode == MODE_MODERN ? &k_lesson_xb : g_mode == MODE_NX ? &k_lesson_nx : NULL;
     int i, ok = ls != NULL;
     (void)once; (void)param; (void)ctx;
     for (i = 0; ls && i < N_LESSON; i++)
+#if defined(_WIN32) || defined(BTNICONS_LIBPNG)
+        if (!(ls == &k_lesson_nx ? load_res_png(ls->res[i], &g_lesson[i]) : load_res(ls->res[i], &g_lesson[i])) ||
+#else
         if (!load_res(ls->res[i], &g_lesson[i]) ||
+#endif
             g_lesson[i].w != ls->at[i].w * SCALE || g_lesson[i].h != ls->at[i].h * SCALE) {
             fprintf(stderr, "[BTNICONS] picture %s missing or not %dx%d: the lesson keeps the Duke\n",
                     ls->res[i], ls->at[i].w * SCALE, ls->at[i].h * SCALE);
@@ -863,7 +931,8 @@ static void lesson_load_once(void) { lesson_load(NULL, NULL, NULL); }
 /* The lesson's pad and markers of the button style, when it has them. */
 static int lesson_ready(void)
 {
-    if (!btnicons_on() || (g_mode != MODE_PS2 && g_mode != MODE_PS && g_mode != MODE_MODERN)) return 0;
+    if (!btnicons_on() || (g_mode != MODE_PS2 && g_mode != MODE_PS && g_mode != MODE_MODERN && g_mode != MODE_NX))
+        return 0;
 #ifdef _WIN32
     InitOnceExecuteOnce(&g_lesson_once, lesson_load, NULL, NULL);
 #else
@@ -1391,12 +1460,15 @@ int btnicons_cfg_style(void)
 {
     const char *r;
     if (!btnicons_on() || !(r = cfg_res())) return 0;
-#ifdef _WIN32
+#if defined(_WIN32)
     if (!FindResourceA(NULL, r, MAKEINTRESOURCEA(10))) return 0;
+#elif defined(BTNICONS_LIBPNG)
+    /* off Windows only the Nintendo style's picture can be decoded */
+    if (g_mode != MODE_NX || !FindResourceA(NULL, r, MAKEINTRESOURCEA(10))) return 0;
 #else
     return 0;                       /* no resources off Windows */
 #endif
-    return g_mode == MODE_PS2 ? 1 : g_mode == MODE_PS ? 2 : 3;
+    return g_mode == MODE_PS2 ? 1 : g_mode == MODE_PS ? 2 : 3;   /* MODE_NX: 3, the modern labels */
 }
 
 int btnicons_lesson_mark(int row, float *dx, float *dy)

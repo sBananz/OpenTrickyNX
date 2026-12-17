@@ -329,7 +329,7 @@ void xbox_profile_start_from_env(void)
  * game, the pushbuffer pump, the Win32 threads) are registered here; the
  * sampler pauses each in turn (svcSetThreadActivity), reads its program
  * counter (svcGetThreadContext3) and lets it run again, about a thousand
- * times a second. The report names functions from "SSX Tricky.sym" next to
+ * times a second. The report names functions from "SSXTNX.sym" next to
  * the .nro (nm's symbol list, written by the build), else gives offsets
  * into the .elf for addr2line. Same XBOX_PROFILE=START,SECONDS. */
 #include <switch.h>
@@ -442,7 +442,7 @@ static void syms_load(void)
     const char *slash = nro ? strrchr(nro, '/') : NULL;
     static int loaded;
     if (loaded++ || !slash) return;
-    snprintf(path, sizeof path, "%.*s/SSX Tricky.sym", (int)(slash - nro), nro);
+    snprintf(path, sizeof path, "%.*s/SSXTNX.sym", (int)(slash - nro), nro);
     f = fopen(path, "r");
     if (!f) { fprintf(stderr, "[PROFILE] no %s: offsets only (addr2line -f -e ssx_tricky.elf)\n", path); return; }
     while (fgets(line, sizeof line, f)) {

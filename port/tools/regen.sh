@@ -8,7 +8,7 @@
 # (port/src/seeds.json, 12,581 entry points). The tree the port is built from
 # also carries fix-up passes (xboxrecomp/tools/audit/fix*.py), recovered
 # functions and hand-verified bodies that this script does not reproduce yet;
-# see docs/building.md. It refuses to overwrite a populated gen/ -- regenerating
+# see docs/building-pc.md. It refuses to overwrite a populated gen/ -- regenerating
 # in place throws those fixes away.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -19,7 +19,7 @@ WORK="$ROOT/build/regen"
 OUT="${1:-$PORT/src/recomp/gen}"
 PY="${PYTHON:-python}"
 
-[ -f "$XBE" ] || { echo "No game_files/default.xbe: unpack your own disc first (docs/building.md)"; exit 1; }
+[ -f "$XBE" ] || { echo "No game_files/default.xbe: unpack your own disc first (docs/building-pc.md)"; exit 1; }
 if [ -z "${1:-}" ] && [ -n "$(ls -A "$OUT" 2>/dev/null)" ]; then
     echo "$OUT is not empty. Regenerating in place would discard its fixes;"
     echo "pass an output directory instead, e.g.  bash port/tools/regen.sh build/gen_new"

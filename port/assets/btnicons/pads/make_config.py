@@ -12,7 +12,8 @@ button. Layout units below are the screen's, from the pad's corner.
 
 Output, next to this script, 4x the atlas texels (872 x 684), the picture
 squeezed back by 1 / 0.9 in width: ps_config.png (DualShock 4, PlayStation
-style), xb_config.png (Xbox One, modern style). The labels' tables, which
+style), xb_config.png (Xbox One, modern style), nx_config.png (Switch Pro
+Controller, Nintendo style; the modern style's labels). The labels' tables, which
 match these lines, are LABELS below; --c prints them for port/src/ps2legend.c
 (k_cfg_layout), the PS2 style's too (its picture: port/assets/btnicons/ps2/ps2_config.png).
 
@@ -61,6 +62,27 @@ STYLES = {
         [(196, 85.5), (163, 85.5), (154, 71)],                 # A
         [(196, 106.5), (141, 106.5), (141, 75), (137, 59.5)],  # X
         [(196, 136.5), (122.6, 136.5), (122.6, 106)],          # right stick
+    ]),
+    # Switch Pro Controller (Nintendo style, the Switch's default): the
+    # modern style's labels (LABELS["xb"]), the buttons by position as the
+    # game reads them (Xbox Y = X, B = A, A = B, X = Y, RB = R, LT / RT =
+    # ZL / ZR, View / Menu = - / +). nx_pad.png: the Pro Controller artwork
+    # of SSX3NX (art/pro_controller.png), cropped to the controller.
+    "nx": dict(pad="nx_pad.png", width=196.2, at=None, lines=[
+        [(26, 8), (29.5, 19)],                                 # ZL
+        [(0, 36.5), (20, 36.5), (31.5, 56.8)],                 # left stick (crouch/brake ...)
+        [(0, 79.5), (25.8, 79.5)],                             # left stick (turn ...)
+        [(0, 117.5), (44, 117.5), (56.5, 99.5)],               # D-pad left
+        [(0, 154), (56, 154), (65, 107.5)],                    # D-pad down
+        [(85, 163), (95, 152), (95, 63), (81.6, 57.2)],        # -
+        [(112, 163), (101, 152), (101, 63), (113.6, 57.2)],    # +
+        [(170, 8), (167, 19)],                                 # ZR
+        [(196, 28.5), (178, 28.5), (173, 32.5)],               # R
+        [(196, 44), (165, 44), (153, 53.2)],                   # X
+        [(196, 66.5), (176, 66.5), (168.5, 67.8)],             # A
+        [(196, 85.5), (162, 85.5), (155.3, 84.3)],             # B
+        [(196, 106.5), (139.5, 106.5), (139.5, 78)],           # Y
+        [(196, 136.5), (119.5, 136.5), (119.5, 114.6)],        # right stick
     ]),
 }
 

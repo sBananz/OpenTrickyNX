@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # OpenTricky for the Nintendo Switch -- a home-menu icon for the game: an
 # installable .nsp (a "forwarder") that starts
-# sdmc:/switch/opentricky/SSX Tricky.nro, made from your own keys and picture.
+# sdmc:/switch/ssxtnx/SSXTNX.nro, made from your own keys and picture.
 #
 #   ./build_switch_nsp.sh path/to/prod.keys path/to/cover.png
 #
@@ -68,4 +68,4 @@ mkdir -p dist/switch
     --nso "$OUT/forwarder.nso" --npdm "$OUT/forwarder.npdm" --out "dist/switch/SSX Tricky.nsp"
 echo
 echo "Done: dist/switch/SSX Tricky.nsp. Install it on the console; the icon starts"
-echo "sdmc:/switch/opentricky/SSX Tricky.nro, with the game's full memory (no hold-R)."
+echo "sdmc:/switch/ssxtnx/SSXTNX.nro, with the game's full memory (no hold-R)."

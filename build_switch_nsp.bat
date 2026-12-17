@@ -3,7 +3,7 @@ rem SPDX-License-Identifier: GPL-3.0-only
 rem OpenTricky for the Nintendo Switch -- a home-menu icon (.nsp) for the game,
 rem made from your own keys and picture, on Windows.
 rem   build_switch_nsp.bat "C:\path\to\prod.keys" "C:\path\to\cover.png"
-rem Needs MSYS2 and Docker Desktop, as build_switch.bat -- see docs/switch.md.
+rem Needs MSYS2 and Docker Desktop, as build_switch.bat -- see docs/building.md.
 setlocal
 set "MSYS2=%MSYS2_ROOT%"
 if "%MSYS2%"=="" set "MSYS2=C:\msys64"

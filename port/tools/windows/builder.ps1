@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# OpenTrickyNX Builder: a window that sets up the tools, builds "SSX Tricky.nro"
+# SSXTNX Builder: a window that sets up the tools, builds SSXTNX.nro
 # from your own SSX Tricky (USA) Xbox disc image and puts it on the SD card.
-# Started by "OpenTrickyNX Builder.bat" in the top folder.
+# Started by "SSXTNX Builder.bat" in the top folder.
 #
 # Without -Task it shows the window. Each button runs this same script again
 # with -Task (setup, build, sdcard, nsp) in the background, writing to a log
@@ -44,7 +44,7 @@ function Has-File([string]$path) { $path -and (Test-Path -LiteralPath $path -Pat
 function Test-Msys { (Test-Path $Bash) -and (Test-Path $Python) }
 function Test-DockerInstalled { [bool](Get-Command docker.exe -ErrorAction SilentlyContinue) }
 function Test-Nvk { Test-Path (Join-Path $NvkDir "lib\libvulkan.a") }
-function Test-Nro { Test-Path (Join-Path $Dist "opentricky\SSX Tricky.nro") }
+function Test-Nro { Test-Path (Join-Path $Dist "ssxtnx\SSXTNX.nro") }
 
 # ---------------------------------------------------------------------------
 # The background tasks. They print to the log; the last line says how it ended.
@@ -143,7 +143,7 @@ function Task-Setup {
         $p = Start-Process $installer -ArgumentList "install --quiet --accept-license --backend=wsl-2" -Verb RunAs -Wait -PassThru
         if ($p.ExitCode -ne 0) { Fail "the Docker Desktop installer stopped with code $($p.ExitCode)." }
         Say ""
-        Say "RESTART: Docker Desktop is installed. Restart the computer, then open OpenTrickyNX Builder again and press the button once more."
+        Say "RESTART: Docker Desktop is installed. Restart the computer, then open SSXTNX Builder again and press the button once more."
         exit 3
     }
     Start-Docker
@@ -188,20 +188,20 @@ function Task-Build {
     }
     $env:OT_ISO = $Iso
     if ((Run-Bash "./build_switch.sh `"`$(cygpath -u `"`$OT_ISO`")`"") -ne 0) { Fail "the build stopped. The messages above say why." }
-    Say "OK: dist\switch\opentricky\SSX Tricky.nro is built."
+    Say "OK: dist\switch\ssxtnx\SSXTNX.nro is built."
 }
 
 function Task-SdCard {
     if (-not (Test-Nro)) { Fail "build the game first." }
     if (-not $Drive -or -not (Test-Path "$Drive\")) { Fail "pick the SD card's drive." }
-    $dest = "$Drive\switch\opentricky"
+    $dest = "$Drive\switch\ssxtnx"
     New-Item -ItemType Directory -Force -Path $dest | Out-Null
     Say "== [1/2] the game program"
-    $src = Join-Path $Dist "opentricky"
-    Copy-Item -Force (Join-Path $src "SSX Tricky.nro") $dest
-    if (Test-Path (Join-Path $src "SSX Tricky.sym")) { Copy-Item -Force (Join-Path $src "SSX Tricky.sym") $dest }
+    $src = Join-Path $Dist "ssxtnx"
+    Copy-Item -Force (Join-Path $src "SSXTNX.nro") $dest
+    if (Test-Path (Join-Path $src "SSXTNX.sym")) { Copy-Item -Force (Join-Path $src "SSXTNX.sym") $dest }
     if (-not (Test-Path (Join-Path $dest "SSX Tricky env.txt"))) { Copy-Item (Join-Path $src "SSX Tricky env.txt") $dest }
-    Say "   $dest\SSX Tricky.nro"
+    Say "   $dest\SSXTNX.nro"
     Say "== [2/2] the game's files from your disc"
     $game = Join-Path $dest "game"
     if (Test-Path (Join-Path $game "default.xbe")) {
@@ -264,7 +264,7 @@ function Save-Settings {
 $font = New-Object Drawing.Font("Segoe UI", 10)
 $bold = New-Object Drawing.Font("Segoe UI", 10, [Drawing.FontStyle]::Bold)
 $form = New-Object Windows.Forms.Form
-$form.Text = "OpenTrickyNX Builder"
+$form.Text = "SSXTNX Builder"
 $form.Font = $font
 $form.ClientSize = New-Object Drawing.Size(720, 760)
 $form.FormBorderStyle = "FixedSingle"
@@ -304,7 +304,7 @@ $glRadio.Text = "OpenGL"
 
 # 3. Build
 $g3 = New-Group "3. Build the game" 248 84
-$buildButton = Add-Control $g3 (New-Button "Build SSX Tricky.nro") 14 30 220 40
+$buildButton = Add-Control $g3 (New-Button "Build SSXTNX.nro") 14 30 220 40
 $buildLabel = Add-Control $g3 (New-Label "The first build takes 20 to 40 minutes.") 250 38 430 24
 
 # 4. SD card
@@ -428,10 +428,10 @@ $timer.Add_Tick({
         $ok = [regex]::Match($text, "OK: ([^\r\n]*)")
         if ($restart.Success) {
             $status.Text = "Restart the computer."
-            [void][Windows.Forms.MessageBox]::Show($restart.Groups[1].Value, "OpenTrickyNX Builder", "OK", "Information")
+            [void][Windows.Forms.MessageBox]::Show($restart.Groups[1].Value, "SSXTNX Builder", "OK", "Information")
         } elseif ($problem.Success) {
             $status.Text = "Stopped: see the messages."
-            [void][Windows.Forms.MessageBox]::Show($problem.Groups[1].Value + "`r`n`r`nThe full messages are in $($script:logFile)", "OpenTrickyNX Builder", "OK", "Warning")
+            [void][Windows.Forms.MessageBox]::Show($problem.Groups[1].Value + "`r`n`r`nThe full messages are in $($script:logFile)", "SSXTNX Builder", "OK", "Warning")
         } elseif ($ok.Success) {
             $status.Text = $ok.Groups[1].Value
         } else {
@@ -442,24 +442,24 @@ $timer.Add_Tick({
 
 $setupButton.Add_Click({ Start-Task "setup" "Installing the tools" @() })
 $buildButton.Add_Click({
-    if (-not (Has-File $isoBox.Text)) { [void][Windows.Forms.MessageBox]::Show("Pick your disc image first (step 2).", "OpenTrickyNX Builder"); return }
+    if (-not (Has-File $isoBox.Text)) { [void][Windows.Forms.MessageBox]::Show("Pick your disc image first (step 2).", "SSXTNX Builder"); return }
     $r = if ($glRadio.Checked) { "opengl" } else { "vulkan" }
     Start-Task "build" "Building" @("-Iso", $isoBox.Text, "-Renderer", $r)
 })
 $sdButton.Add_Click({
-    if (-not $driveBox.SelectedItem) { [void][Windows.Forms.MessageBox]::Show("Put the SD card in the computer, press Refresh and pick its drive.", "OpenTrickyNX Builder"); return }
+    if (-not $driveBox.SelectedItem) { [void][Windows.Forms.MessageBox]::Show("Put the SD card in the computer, press Refresh and pick its drive.", "SSXTNX Builder"); return }
     Start-Task "sdcard" "Copying to the SD card" @("-Drive", $driveBox.SelectedItem, "-Iso", $isoBox.Text)
 })
 $nspButton.Add_Click({ Start-Task "nsp" "Making the home-menu icon" @("-Keys", $keysBox.Text, "-Picture", $picBox.Text) })
 $form.Add_FormClosing({
     Save-Settings
     if ($script:proc -and -not $script:proc.HasExited) {
-        $a = [Windows.Forms.MessageBox]::Show("A task is still running. Close anyway? It keeps running in the background.", "OpenTrickyNX Builder", "YesNo", "Question")
+        $a = [Windows.Forms.MessageBox]::Show("A task is still running. Close anyway? It keeps running in the background.", "SSXTNX Builder", "YesNo", "Question")
         if ($a -ne "Yes") { $_.Cancel = $true }
     }
 })
 
 if (-not (Test-Path (Join-Path $Root "port\tools\extract_iso.py"))) {
-    [void][Windows.Forms.MessageBox]::Show("Start the builder from the OpenTrickyNX folder (unpack the whole download first).", "OpenTrickyNX Builder")
+    [void][Windows.Forms.MessageBox]::Show("Start the builder from the OpenTrickyNX folder (unpack the whole download first).", "SSXTNX Builder")
 }
 [void]$form.ShowDialog()

@@ -2014,7 +2014,7 @@ BOOL HeapValidate(HANDLE heap, DWORD flags, LPCVOID mem) { (void)heap; (void)fla
 DWORD GetTempPathA(DWORD size, LPSTR buf)
 {
 #if defined(__SWITCH__)
-    const char *t = "sdmc:/switch/opentricky/tmp/";
+    const char *t = "sdmc:/switch/ssxtnx/tmp/";
 #else
     const char *t = getenv("TMPDIR");
     char tmp[512];

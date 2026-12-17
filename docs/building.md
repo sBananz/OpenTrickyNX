@@ -1,98 +1,184 @@
-# Building OpenTricky from source
+# Building SSXTNX by hand
 
-OpenTricky is built from three parts:
+You don't need to: the [installer](https://sbananz.github.io/SSXTNX-installer/) has the ready-made `SSXTNX.nro`.
+This page is for building it from source, on Windows, Linux or macOS. On Windows the
+[SSXTNX Builder](windows-guide.md) does all of this in a window.
 
-- **The translated game.** SSX Tricky's Xbox executable (`default.xbe`) is turned into C by
-  [xboxrecomp](https://github.com/sp00nznet/xboxrecomp), then corrected by a series of fix-up passes.
-  This code is generated from **your own copy of the game** and is never stored in this repository.
-  It lands in `port/src/recomp/gen/`, which git ignores.
-- **The game's runtime**: the Xbox runtime (kernel, GPU, audio, input) in `xboxrecomp/src/`, and the PC side
-  (settings, controls, interpolation, ultrawide…) in `port/src/`. Together with the translated code, this makes `SSX Tricky.exe`.
-- **The launcher**, `OpenTricky.exe`: a separate program in `port/launcher/` (RmlUi, SDL3 and FreeType, built from
-  `port/third_party/`). It finds your disc image, holds the settings and starts the game.
+The build translates the game from **your own copy**, so the result contains code translated from it: keep what
+you build to yourself. The PC version of the game is built as described in [building-pc.md](building-pc.md).
 
 ## What you need
 
 | | |
 |---|---|
-| **MSYS2** | [msys2.org](https://www.msys2.org/), installed in `C:\msys64` (or set `MSYS2_ROOT`). |
-| **Packages** | In the **UCRT64** shell: `pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake make mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-capstone mingw-w64-ucrt-x86_64-python-numpy mingw-w64-ucrt-x86_64-python-pillow` |
-| **The game** | A disc image of your own **SSX Tricky (USA) Xbox** disc. |
+| **A computer** | Windows, Linux or macOS, with Python 3 and Docker (Docker Desktop on Windows and macOS, started before the build). |
+| **On Windows** | MSYS2 with the packages of the Windows build ([building-pc.md](building-pc.md#what-you-need)): they include Python with capstone, numpy and pillow. |
+| **Python packages** (Linux, macOS) | `python3 -m pip install capstone numpy pillow` |
+| **The Switch toolchain** | Nothing to install: the build uses devkitPro's `devkitpro/devkita64` Docker image (devkitA64, libnx, SDL2, Mesa, libpng). With devkitPro installed, set `DEVKITPRO=/opt/devkitpro` and Docker is not needed. |
+| **The game** | A disc image of your own **SSX Tricky (USA) Xbox** disc (`.iso`, an extract-xiso image or a full dump). Its `default.xbe` must be the one in the [README](../README.md#how-to-get-it). |
+| **The console** | A Switch running custom firmware with the Homebrew Menu (hbmenu). |
 
-## One command
+## Build
+
+On Windows (or drag the `.iso` onto `build_switch.bat`):
 
 ```bat
-build.bat "C:\path\to\SSX Tricky (USA).iso"
+build_switch.bat "C:\path\to\SSX Tricky (USA).iso"
 ```
 
-or, from the UCRT64 shell:
+On Linux or macOS (or from an MSYS2 UCRT64 shell on Windows):
 
 ```bash
-./build.sh "/c/path/to/SSX Tricky (USA).iso"
+./build_switch.sh "path/to/SSX Tricky (USA).iso"
 ```
 
-It runs five steps:
+The first build downloads the `devkitpro/devkita64` image (about 3 GB).
 
-1. **Reads your disc image.** `port/tools/extract_iso.py` copies `default.xbe` and two texture files (used for the program icon) into `game_files/`.
-   Nothing else is extracted. The game reads your disc image directly when you play.
-2. **Translates the game.** `port/tools/fork_regen.sh` translates every known function (`port/src/seeds.json`, plus
-   `port/tools/fork/extra_seeds.txt`), links the hand-written pieces, then applies the fix-up passes in order:
-   the upstream ones in `xboxrecomp/tools/audit/fix*.py`, then OpenTricky's in `port/tools/fork/`.
-   The output is the same byte for byte from one run to the next. Every change to `gen/` is made by this script; nothing in it is edited by hand.
-3. **Compiles the game** with CMake and GCC (`-O3 -g`) into `port/build/`. A full build takes a few minutes on a fast PC.
-4. **Compiles the launcher** into `port/build-launcher/`: one static `OpenTricky.exe`, its `ui/` folder and
-   `THIRD-PARTY-LICENSES.txt`. Its libraries are compiled from `port/third_party/` the first time (about 2 minutes); nothing is downloaded.
-5. **Copies** `OpenTricky.exe`, `ui/`, `THIRD-PARTY-LICENSES.txt`, `SSX Tricky.exe` and the MSYS2 DLLs the game needs into `dist/OpenTricky/`.
+1. **Reads your disc image**: `default.xbe` into `game_files/` (git-ignored), as for Windows.
+2. **Translates the game** with `port/tools/fork_regen.sh`, into `port/src/recomp/gen/` (git-ignored).
+3. **Compiles for the Switch** in `port/build-switch/` (`port/build-switch-vk/` for Vulkan) with devkitA64 (`port/posix.cmake`).
+4. **Copies the result** to `dist/switch/ssxtnx/`: `SSXTNX.nro`, `SSXTNX.sym` and `SSX Tricky env.txt`.
 
-Then start `dist/OpenTricky/OpenTricky.exe`, choose your disc image (or drop it on the launcher's window) and press **PLAY**.
-The launcher writes its `settings.ini` next to itself at the first start (or in `Documents\My Games\SSX Tricky\` when that folder
-is read-only). `SSX Tricky.exe` reads the same file; started on its own without a disc image in it, it opens the launcher.
+The released `SSXTNX.nro` is the Vulkan build (below), made with `SWITCH_OPTS="-DOT_RELEASE=ON"` (the version
+without `-dev`).
 
-Run it again after pulling changes. The `.iso` argument can be left out once `game_files/default.xbe` exists.
+## Install
 
-> [!CAUTION]
-> The build contains code translated from your copy of the game. Please don't share it: point people to the releases instead.
+1. Copy `dist/switch/ssxtnx/` to `sdmc:/switch/` on the SD card.
+2. Extract your disc into a `game` folder there, so that `sdmc:/switch/ssxtnx/game/default.xbe` exists.
+   With extract-xiso: `extract-xiso -x "SSX Tricky (USA).iso" -d game`, then copy `game` over. Without a `game`
+   folder the game uses the first `.iso` in `sdmc:/switch/ssxtnx/` instead, or the one `settings.ini` names as
+   `DiscImage`.
+3. Start the Homebrew Menu **over a game** (hold **R** while starting any installed game), then start
+   *SSX Tricky (SSXTNX)*.
 
-## A release build
+Start it this way, not from the album: from the album, homebrew gets a small part of the console's memory, and
+the game needs the Xbox's whole 64 MB plus the GPU's memory and its own textures. Started from the album, it says
+so and stops.
+
+### A home-menu icon (optional)
+
+`build_switch_nsp.bat "C:\path\to\prod.keys" "C:\path\to\cover.png"` (or `./build_switch_nsp.sh` elsewhere)
+makes `dist/switch/SSX Tricky.nsp`: an icon for the home menu that starts `sdmc:/switch/ssxtnx/SSXTNX.nro`
+as a full application, so no holding **R**. The picture is yours to choose (a square one fills the icon), and
+`prod.keys` is your console's own key file, dumped with Lockpick_RCM. Install the .nsp with your installer (DBI,
+Tinfoil, ...); like any unsigned .nsp it needs custom firmware with signature patches. It is made with your
+console's keys, so keep it to yourself. Its loader is nx-hbloader (`port/switch/forwarder/`, ISC licence), set
+to start the game and close when the game returns; the home-menu entry keeps working when you rebuild the .nro.
+
+## Files on the SD card
+
+All in `sdmc:/switch/ssxtnx/`:
+
+| | |
+|---|---|
+| `SSXTNX.nro` | The game. |
+| `SSXTNX.sym` | Function names for `XBOX_PROFILE`'s report (optional). |
+| `game/` | Your extracted disc (`default.xbe` and the `data` folder). |
+| `*.iso` | Or, without `game/`: your disc image, read in place. |
+| `settings.ini` | Optional: the settings, the same file as on Windows. Not created by the game; write only the lines you change, under their section, e.g. `[Display]` then the key. |
+| `SSX Tricky env.txt` | Settings read at start, every option listed and explained. They win over `settings.ini`. |
+| `Saves/` | Saved games (the Xbox hard disk's save area). On its first start SSXTNX moves the saves of OpenTrickyNX (`sdmc:/switch/opentricky/Saves`) here, when there are none yet. |
+| `SSXTNX.log` | What the game reports, for bug reports. |
+
+## Rendering
+
+Two renderers can be built. **Vulkan** (through the community's Mesa NVK builds for the Switch, as flatout2-sw / fo2x
+uses) is the released one. **OpenGL** (Mesa's Nouveau driver, devkitPro's switch-mesa) is what you get without
+`VULKAN=1`. SMAA, soft shadows and smoother legs start off on both.
 
 ```bash
-OT_RELEASE=1 ./build.sh "/c/path/to/SSX Tricky (USA).iso"
-python port/tools/make_release.py
+VULKAN=1 NVK_SDK=/path/to/portlibs/switch ./build_switch.sh "path/to/SSX Tricky (USA).iso"
 ```
 
-Every other build reports its version as `X.Y.Z-dev` (`port/src/version.h`); `OT_RELEASE=1` (CMake option `OT_RELEASE`) drops the `-dev`.
-`make_release.py` packages `dist/OpenTricky/` as `dist/OpenTricky-<version>-win64.zip`, with a short README and the licence.
-It refuses `-dev` executables, a launcher "What's new" block (`port/launcher/app/whatsnew.txt`) that is for another version or
-still marked `draft:`, and anything that isn't part of the release: no settings file, disc image, save or log goes in.
+On Windows, in PowerShell in the OpenTrickyNX folder:
 
-## By hand
+```powershell
+$env:VULKAN = "1"
+$env:NVK_SDK = "C:\path\to\portlibs\switch"
+.\build_switch.bat "C:\path\to\SSX Tricky (USA).iso"
+```
+
+The first Vulkan build also compiles glslang for the Switch into `build/glslang-switch/` (or set `GLSLANG_DIR` to
+one you built). `NVK_SDK` is an install of mesa-switch built with NVK (`include/vulkan/`, `lib/libvulkan.a`): download
+the `mesa-switch-nvk-sdk` artifact of this repository's latest "Mesa NVK SDK" run on GitHub (Actions tab), unzip it,
+and use its `portlibs/switch` folder. The build goes to `port/build-switch-vk/`. Shaders are compiled on the console
+the first time they are needed; the driver keeps the compiled pipelines in `vk_pipeline.cache` beside the `.nro`, so
+the first race of each kind stutters and later ones do not. SMAA, soft shadows and the post chain are not in the
+Vulkan renderer.
+
+| | |
+|---|---|
+| `XBOX_VK_PIPECACHE=0` | No pipeline cache file (or a path for it). |
+| `XBOX_VK_DEBUG=1` | Writes the source of any shader that fails to compile to the log. |
+
+### Speed options
+
+Two build options make the translated game faster on the Switch; both are on by default.
+
+- `OT_GUEST_REGS`: the game's x86 registers live in the Switch CPU's own registers instead of memory, and the
+  rest of its per-thread CPU state (the x87 float stack and the like) sits behind a register too.
+- `OT_FAST_MEMCHECK`: the game's stack accesses skip the address check (the stack is always in game memory).
+
+`OT_NULL_IN_PAGE0` (off) saves one more instruction on every other memory access by letting null pointers land
+on game address 0 instead of a page of their own; the game can tell, and a sky effect flashes white with it.
+
+To build without one, for instance to see whether it is behind a problem, set `SWITCH_OPTS` before building:
 
 ```bash
-python port/tools/extract_iso.py "/c/path/to/game.iso" game_files
-bash port/tools/fork_regen.sh
-cmake -S port -B port/build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_C_FLAGS_RELEASE="-O3 -g -DNDEBUG" -DCMAKE_C_FLAGS="-Wno-error=int-conversion -ffile-prefix-map=$(cygpath -m "$PWD")/="
-cmake --build port/build -j
-cmake -S port/launcher/app -B port/build-launcher -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
-cmake --build port/build-launcher -j
+SWITCH_OPTS="-DOT_GUEST_REGS=OFF -DOT_FAST_MEMCHECK=OFF" ./build_switch.sh "path/to/SSX Tricky (USA).iso"
 ```
 
-The launcher's build copies `ui/` and writes `THIRD-PARTY-LICENSES.txt` next to `port/build-launcher/OpenTricky.exe`.
+On Windows, in the same window before `build_switch.bat`: `$env:SWITCH_OPTS = "-DOT_GUEST_REGS=OFF"` in
+PowerShell, or `set SWITCH_OPTS=-DOT_GUEST_REGS=OFF` in Command Prompt. The build
+folder keeps the setting: build again with `=ON` to go back.
 
-`fork_regen.sh` has a few options for working on the translation:
-- `--upto N` stops after pass N;
-- `--only N` applies a single pass;
-- `--skip name,…` leaves passes out.
+`port/tools/switch/codegen_bench/run.sh` (Linux, with qemu) puts a small x86 program through the translator and
+checks that both builds of it print what the x86 program prints.
 
-`-g` keeps line information in the optimised build, which is what lets `addr2line` and the crash reporter name a generated line.
+## Troubleshooting
 
-## Running without the launcher
+- **A message says the disc image is missing**: check that `game/default.xbe` is there, or put the `.iso` in
+  `sdmc:/switch/ssxtnx/`, or give its full path (`sdmc:/...`) as `DiscImage` in `settings.ini`.
+- **The log**: start it with `nxlink -s SSXTNX.nro` from a computer on the same network to see what it prints, or
+  read `SSXTNX.log`, which the game always writes beside the `.nro`.
+
+## How it works
+
+SSXTNX is the same game as the Windows build: SSX Tricky's Xbox code, translated to C by
+[xboxrecomp](https://github.com/sp00nznet/xboxrecomp) from your own `default.xbe` and compiled for the Switch's ARM
+CPU, running on OpenTricky's Xbox runtime (kernel, GPU, audio and input in `xboxrecomp/src/`, the game's fixes and
+features in `port/src/`). Only the host side differs: SDL2 for the window, controllers and sound, Vulkan (Mesa NVK)
+or OpenGL for drawing, libnx for the console (clocks, rumble, the controller screen), and the Switch's own memory and
+exception handling (`port/src/posix/`). It runs as homebrew from the Homebrew Menu, on a console with custom firmware.
+
+What the Switch adds on top of the PC game, and where:
+
+| | |
+|---|---|
+| 30 FPS races on stock clocks, logic at 60 Hz | `port/src/fps30.c` |
+| Switch button prompts, Pro Controller pictures | `xboxrecomp/src/nv2a/nv2a_btnicons.c`, `port/assets/btnicons/pads/make_config.py`, `make_nx_lesson.py` |
+| A confirm / B back in menus, controllers, two players | `port/src/xapi_input_hle.c`, `port/src/posix/ot_pad.c` |
+| Rumble (libnx vibration) | `port/src/posix/ot_pad.c` |
+| Clocks, settings file, log, save folder | `port/src/posix/ot_switch_nx.c`, `port/src/posix/ot_posix.c` |
+
+## Building on Linux
+
+The same sources build a Linux version, which helps when working on the Switch build:
 
 ```bash
-"port/build/SSX Tricky.exe" --direct "/c/path/to/game.iso"
+cmake -S port -B port/build-linux -DCMAKE_BUILD_TYPE=Release   # needs SDL2 and OpenGL headers
+cmake --build port/build-linux -j
 ```
 
-`--direct` starts straight away at 640×480, with the save folder `hdd/` next to the executable.
-Settings can also be given as `XBOX_*` environment variables, which win over `settings.ini`.
-The diagnostic switches (`XBOX_FPS_LOG`, `XBOX_PROFILE`, `XBOX_NV2A_DRAWLOG`, …) are listed in `xboxrecomp/tools/audit/README.md`.
+Without the translated game, `-DSSX_STUB_GEN=ON` links a build check that does not play (what CI builds).
 
+`-DXBOX_VULKAN=ON` builds the Vulkan renderer instead (needs the Vulkan loader and headers, and glslang's static
+libraries, e.g. Debian's `libvulkan-dev glslang-dev`). `XBOX_VK_VALIDATE=1` turns on the Khronos validation layer,
+and `XBOX_VK_DEVICE=<n>` picks a GPU. The renderer has a test that needs no game, which passes on Mesa's lavapipe:
+
+```bash
+cmake -S xboxrecomp -B build-vk -DXBOX_VULKAN=ON -DXBOX_BUILD_TESTS=ON
+cmake --build build-vk --target vk_smoke_test
+XBOX_VK_VALIDATE=1 build-vk/src/d3d/vk_smoke_test        # and again with: msaa
+```

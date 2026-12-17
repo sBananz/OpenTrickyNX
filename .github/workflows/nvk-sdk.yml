@@ -8,7 +8,7 @@
 # game is in it. Then checks that the Vulkan .nro builds against it (with the
 # stubs in place of the game, as switch.yml does). On main it is also put on
 # the "nvk-sdk" release as mesa-switch-nvk-sdk.zip, the download the Windows
-# builder (OpenTrickyNX Builder.bat) fetches: artifacts need a GitHub login.
+# builder (SSXTNX Builder.bat) fetches: artifacts need a GitHub login.
 
 name: Mesa NVK SDK
 
@@ -255,7 +255,7 @@ jobs:
       - name: Build
         run: cmake --build port/build-switch-vk -j "$(nproc)"
       - name: The .nro is there
-        run: test -s "port/build-switch-vk/SSX Tricky.nro"
+        run: test -s "port/build-switch-vk/SSXTNX.nro"
 
   publish:
     needs: switch-vulkan

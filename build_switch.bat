@@ -1,11 +1,11 @@
 @echo off
 rem SPDX-License-Identifier: GPL-3.0-only
-rem OpenTricky for the Nintendo Switch -- build "SSX Tricky.nro" from your own
+rem OpenTricky for the Nintendo Switch -- build SSXTNX.nro from your own
 rem SSX Tricky (USA) Xbox disc image, on Windows.
 rem   build_switch.bat "C:\path\to\SSX Tricky (USA).iso"
 rem   (or drag the .iso onto this file)
-rem Needs MSYS2 with the same packages as the Windows build (docs/building.md)
-rem and Docker Desktop, running -- see docs/switch.md.
+rem Needs MSYS2 with the same packages as the Windows build (docs/building-pc.md)
+rem and Docker Desktop, running -- see docs/building.md.
 setlocal
 set "MSYS2=%MSYS2_ROOT%"
 if "%MSYS2%"=="" set "MSYS2=C:\msys64"

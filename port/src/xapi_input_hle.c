@@ -51,17 +51,21 @@ extern __thread uint32_t g_eax;
 #endif
 uint32_t xbox_HeapAlloc(uint32_t size, uint32_t alignment);
 
-/* xboxrecomp/src/input -- declared here rather than including its header,
- * which pulls in the platform's Xbox-flavoured winnt definitions. */
+/* The guest's XINPUT_STATE layout (Xbox: analog face buttons). */
 typedef struct {
     WORD  wButtons;
     BYTE  bAnalogButtons[8];
     SHORT sThumbLX, sThumbLY, sThumbRX, sThumbRY;
 } hle_pad_t;
 typedef struct { DWORD dwPacketNumber; hle_pad_t Gamepad; } hle_state_t;
-typedef struct { WORD wLeftMotorSpeed, wRightMotorSpeed; } hle_vib_t;
-DWORD xbox_InputGetState(DWORD dwPort, hle_state_t *pState);
-DWORD xbox_InputSetState(DWORD dwPort, const hle_vib_t *pVibration);
+
+/* Pads are probed and rumbled through the host's XInput, the same calls
+ * controls.c reads them with (Windows XInput; on Linux and the Switch,
+ * port/src/posix/ot_pad.c). xboxrecomp's xbox_InputGetState/SetState were
+ * used before: on the SDL builds their controller list is filled only by
+ * xbox_InputInit, which nothing calls, so ports 1-3 never showed up (no
+ * two-player choice) and rumble went nowhere. */
+#include <xinput.h>
 
 #define XPP_TYPE_GAMEPAD   0x0017FB40u   /* g_DeviceType_Gamepad */
 #define NPORTS             4
@@ -93,9 +97,9 @@ static int pad_connected(unsigned port)
 {
     DWORD now = GetTickCount();
     if (g_pad_present[port] || now - g_pad_checked[port] >= 1000) {
-        hle_state_t s;
+        XINPUT_STATE s;
         g_pad_checked[port] = now;
-        g_pad_present[port] = (xbox_InputGetState(port, &s) == 0);
+        g_pad_present[port] = (XInputGetState(port, &s) == ERROR_SUCCESS);
     }
     return g_pad_present[port];
 }
@@ -387,9 +391,16 @@ static int riding(void)
     {   /* After EndRace the title puts the same race back in state 4 to play
          * the replay behind the results, Top 5 and Next Event screens: menus
          * still. A new race or a restart goes through state 0/1 first (seen on
-         * hardware), and another level is another race object. */
+         * hardware), and another level is another race object.
+         * Not in a lesson (game mode 6, GameMode_Current 0x1DEC94): it goes
+         * through states 6 and 7 before the rider is let go in state 4, and
+         * between its steps through 9 / 10 and back to 4 (seen on hardware),
+         * none of them a race's end. Taken as one, the whole lesson was a menu
+         * and kept A and B swapped while riding. There the lesson's text and
+         * prompts are caught as frozen gameplay, as the pause menu is. */
         static uint32_t s_ended_race;
-        if (rs >= 5u) s_ended_race = race;
+        if (MEM32(0x001DEC94u) == 6u) s_ended_race = 0;
+        else if (rs >= 5u) s_ended_race = race;
         else if (rs <= 1u || race != s_ended_race) s_ended_race = 0;
         if (s_ended_race) return 0;
     }
@@ -498,10 +509,11 @@ void sub_00180BFA(void)   /* XInputSetState -- rumble, completed at once */
     uint32_t h = MEM32(g_esp + 4), fb = MEM32(g_esp + 8);
     int port = port_of(h);
     if (port >= 0 && fb) {
-        hle_vib_t v;
-        v.wLeftMotorSpeed  = MEM16(fb + 0x42);
+        XINPUT_VIBRATION v;
+        v.wLeftMotorSpeed  = MEM16(fb + 0x42);   /* after the 0x42-byte feedback header */
         v.wRightMotorSpeed = MEM16(fb + 0x44);
-        xbox_InputSetState((DWORD)port, &v);
+        if (host_input_enabled())
+            XInputSetState((DWORD)port, &v);
         MEM32(fb + 0) = 0;       /* Header.dwStatus: done (the title polls it) */
     }
     hle_return(port >= 0 ? ERR_IO_PENDING : ERR_NOT_CONNECTED, 8);

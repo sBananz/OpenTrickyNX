@@ -1,9 +1,9 @@
 # SSX Tricky env.txt -- settings for the Switch build, read when the game starts.
 #
-# Keep this file beside "SSX Tricky.nro". One KEY=VALUE per line; a line that
+# Keep this file beside SSXTNX.nro. One KEY=VALUE per line; a line that
 # starts with # is ignored. Every setting here is optional: remove the # in
 # front of a line to use it. A line here wins over the same setting in
-# settings.ini. The game writes what it read at the top of SSX Tricky.log.
+# settings.ini. The game writes what it read at the top of SSXTNX.log.
 
 # ── Clocks ──────────────────────────────────────────────────────────
 # The game runs on the Switch's stock clocks (CPU 1020, GPU 384 handheld /
@@ -60,7 +60,7 @@
 # display path (slower; for when the Vulkan picture stays black).
 #XBOX_VK_PRESENT=fb
 # Profiler: from 60 s after start, for 20 s, sample where each thread spends
-# its time; the busiest functions go to SSX Tricky.log. Slows the game a
+# its time; the busiest functions go to SSXTNX.log. Slows the game a
 # little while it samples.
 #XBOX_PROFILE=60,20
 

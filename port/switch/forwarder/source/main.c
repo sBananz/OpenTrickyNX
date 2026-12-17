@@ -4,9 +4,9 @@
 #include <unistd.h>
 
 // OpenTricky: this loader is the home-menu entry of the game. It starts
-// SSX Tricky.nro from the SD card and closes when the game returns, instead
+// SSXTNX.nro from the SD card and closes when the game returns, instead
 // of falling back to hbmenu. argv[0] is quoted for the space in the name.
-#define DEFAULT_NRO "sdmc:/switch/opentricky/SSX Tricky.nro"
+#define DEFAULT_NRO "sdmc:/switch/ssxtnx/SSXTNX.nro"
 #define DEFAULT_ARGV "\"" DEFAULT_NRO "\""
 static bool g_gameLoaded = 0;
 
