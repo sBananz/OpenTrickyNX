@@ -13,6 +13,7 @@ The Switch version is now **SSXTNX**, with a browser installer: [sbananz.github.
 ### Fixed
 - **Two players (Switch)**: a second controller is now seen, so Single Event offers two-player races.
 - **Trick tutorial (Switch)**: the buttons stay where they are while riding, as in a race.
+- **Split screen**: a trick's points box no longer comes apart (its ends thrown to the sides), and the Tricky logo keeps its letters.
 
 ### Changed
 - **New name and folder (Switch)**: `sdmc:/switch/ssxtnx/SSXTNX.nro`, log `SSXTNX.log`. On its first start it moves your saves over from `sdmc:/switch/opentricky/Saves`.
