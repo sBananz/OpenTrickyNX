@@ -68,6 +68,11 @@ When it says *dist\switch\ssxtnx\SSXTNX.nro is built*, it's done.
 1. Put the Switch's SD card in the PC.
 2. Under **4. Copy to the SD card**, press **Refresh**, pick the card's drive letter, and press **Copy to SD card**.
 
+**Had OpenTrickyNX before?** Leave **Move my saves and disc files from the old OpenTrickyNX folder** ticked. If the card
+has `switch\opentricky`, its `Saves` and `game` folders are moved into the new `switch\ssxtnx` folder, so your
+progress comes along and the disc doesn't have to be copied again. Nothing already in the new folder is replaced. Once
+SSXTNX runs, you can delete the old `opentricky` folder.
+
 This puts on the card:
 
 ```
@@ -76,6 +81,7 @@ SD card
     └── ssxtnx
         ├── SSXTNX.nro            the game
         ├── SSX Tricky env.txt    settings (clocks, frame counter)
+        ├── README.txt            instructions
         └── game\                 the files from your disc
 ```
 

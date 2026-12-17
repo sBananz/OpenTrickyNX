@@ -12,7 +12,8 @@ param(
     [string]$Renderer = "vulkan",
     [string]$Drive = "",
     [string]$Keys = "",
-    [string]$Picture = ""
+    [string]$Picture = "",
+    [switch]$MoveOld
 )
 
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
@@ -196,13 +197,39 @@ function Task-SdCard {
     if (-not $Drive -or -not (Test-Path "$Drive\")) { Fail "pick the SD card's drive." }
     $dest = "$Drive\switch\ssxtnx"
     New-Item -ItemType Directory -Force -Path $dest | Out-Null
-    Say "== [1/2] the game program"
+    Say "== [1/3] from the old OpenTrickyNX folder"
+    $old = "$Drive\switch\opentricky"
+    if (-not $MoveOld) {
+        Say "   not asked for: skipped (the game still moves the saves on its first start)"
+    } elseif (-not (Test-Path -LiteralPath $old)) {
+        Say "   no $old on this card: nothing to move"
+    } else {
+        # Same card, so these are renames: instant, and nothing is copied twice.
+        foreach ($name in "Saves", "game") {
+            $from = Join-Path $old $name
+            $to = Join-Path $dest $name
+            if (-not (Test-Path -LiteralPath $from)) { continue }
+            if (Test-Path -LiteralPath $to) {
+                Say "   $name already in $dest`: kept, the old one is left in $old"
+            } elseif ($name -eq "game" -and -not (Test-Path -LiteralPath (Join-Path $from "default.xbe"))) {
+                Say "   $from has no default.xbe: left where it is"
+            } else {
+                try {
+                    Move-Item -LiteralPath $from -Destination $to -ErrorAction Stop
+                    Say "   moved $from to $to"
+                } catch { Fail "could not move $from ($($_.Exception.Message)). Close any window showing the SD card and try again." }
+            }
+        }
+        Say "   Once SSXTNX runs, you can delete $old (the old SSX Tricky.nro and its settings)."
+    }
+    Say "== [2/3] the game program"
     $src = Join-Path $Dist "ssxtnx"
     Copy-Item -Force (Join-Path $src "SSXTNX.nro") $dest
     if (Test-Path (Join-Path $src "SSXTNX.sym")) { Copy-Item -Force (Join-Path $src "SSXTNX.sym") $dest }
+    if (Test-Path (Join-Path $src "README.txt")) { Copy-Item -Force (Join-Path $src "README.txt") $dest }
     if (-not (Test-Path (Join-Path $dest "SSX Tricky env.txt"))) { Copy-Item (Join-Path $src "SSX Tricky env.txt") $dest }
     Say "   $dest\SSXTNX.nro"
-    Say "== [2/2] the game's files from your disc"
+    Say "== [3/3] the game's files from your disc"
     $game = Join-Path $dest "game"
     if (Test-Path (Join-Path $game "default.xbe")) {
         Say "   already there ($game): kept"
@@ -213,7 +240,7 @@ function Task-SdCard {
         if ((Run $Python @((Join-Path $Root "port\tools\extract_iso.py"), "--all", $Iso, $tmp)) -ne 0) { Fail "the disc image could not be read." }
         Rename-Item $tmp "game"
     }
-    Say "OK: the SD card is ready. On the Switch, hold R while starting any game, then pick SSX Tricky (OpenTricky) in the Homebrew Menu."
+    Say "OK: the SD card is ready. On the Switch, hold R while starting any game, then pick SSX Tricky (SSXTNX) in the Homebrew Menu."
 }
 
 function Task-Nsp {
@@ -258,6 +285,7 @@ function Save-Settings {
     $saved.renderer = if ($glRadio.Checked) { "opengl" } else { "vulkan" }
     $saved.keys = $keysBox.Text
     $saved.picture = $picBox.Text
+    $saved.moveold = $moveBox.Checked
     try { $saved | ConvertTo-Json | Set-Content -Encoding UTF8 $Settings } catch { }
 }
 
@@ -266,7 +294,7 @@ $bold = New-Object Drawing.Font("Segoe UI", 10, [Drawing.FontStyle]::Bold)
 $form = New-Object Windows.Forms.Form
 $form.Text = "SSXTNX Builder"
 $form.Font = $font
-$form.ClientSize = New-Object Drawing.Size(720, 760)
+$form.ClientSize = New-Object Drawing.Size(720, 790)
 $form.FormBorderStyle = "FixedSingle"
 $form.MaximizeBox = $false
 $form.StartPosition = "CenterScreen"
@@ -308,16 +336,18 @@ $buildButton = Add-Control $g3 (New-Button "Build SSXTNX.nro") 14 30 220 40
 $buildLabel = Add-Control $g3 (New-Label "The first build takes 20 to 40 minutes.") 250 38 430 24
 
 # 4. SD card
-$g4 = New-Group "4. Copy to the SD card" 340 84
+$g4 = New-Group "4. Copy to the SD card" 340 114
 Add-Control $g4 (New-Label "SD card drive:") 14 38 110 24 | Out-Null
 $driveBox = Add-Control $g4 (New-Object Windows.Forms.ComboBox) 126 35 90 28
 $driveBox.DropDownStyle = "DropDownList"
 $refreshButton = Add-Control $g4 (New-Button "Refresh") 222 33 84 32
 $sdButton = Add-Control $g4 (New-Button "Copy to SD card") 320 30 180 40
 $sdLabel = Add-Control $g4 (New-Label "Copies the game and your disc's files.") 510 30 180 44
+$moveBox = Add-Control $g4 (New-Object Windows.Forms.CheckBox) 14 78 670 26
+$moveBox.Text = "Move my saves and disc files from the old OpenTrickyNX folder (switch\opentricky)"
 
 # Optional: home-menu icon
-$g5 = New-Group "Optional: home-menu icon (.nsp, no holding R)" 432 118
+$g5 = New-Group "Optional: home-menu icon (.nsp, no holding R)" 462 118
 Add-Control $g5 (New-Label "prod.keys:") 14 30 80 24 | Out-Null
 $keysBox = Add-Control $g5 (New-Object Windows.Forms.TextBox) 96 28 380 26
 $keysButton = Add-Control $g5 (New-Button "Browse...") 482 26 90 30
@@ -327,19 +357,20 @@ $picButton = Add-Control $g5 (New-Button "Browse...") 482 62 90 30
 $nspButton = Add-Control $g5 (New-Button "Make .nsp") 584 26 96 66
 
 # Messages
-$log = Add-Control $form (New-Object Windows.Forms.TextBox) 12 560 696 160
+$log = Add-Control $form (New-Object Windows.Forms.TextBox) 12 590 696 160
 $log.Multiline = $true
 $log.ReadOnly = $true
 $log.ScrollBars = "Vertical"
 $log.Font = New-Object Drawing.Font("Consolas", 9)
-$status = Add-Control $form (New-Label "Ready.") 12 728 560 24
-$folderButton = Add-Control $form (New-Button "Open output folder") 578 724 130 30
+$status = Add-Control $form (New-Label "Ready.") 12 758 560 24
+$folderButton = Add-Control $form (New-Button "Open output folder") 578 754 130 30
 
 foreach ($g in $g1, $g2, $g3, $g4, $g5) { Set-Plain $g }
 
 $isoBox.Text = $saved.iso
 $keysBox.Text = $saved.keys
 $picBox.Text = $saved.picture
+$moveBox.Checked = ($saved.moveold -ne $false)
 if ($saved.renderer -eq "opengl") { $glRadio.Checked = $true } else { $vkRadio.Checked = $true }
 
 function Mark([bool]$ok) { if ($ok) { "[OK]     " } else { "[needed] " } }
@@ -448,7 +479,9 @@ $buildButton.Add_Click({
 })
 $sdButton.Add_Click({
     if (-not $driveBox.SelectedItem) { [void][Windows.Forms.MessageBox]::Show("Put the SD card in the computer, press Refresh and pick its drive.", "SSXTNX Builder"); return }
-    Start-Task "sdcard" "Copying to the SD card" @("-Drive", $driveBox.SelectedItem, "-Iso", $isoBox.Text)
+    $sdArgs = @("-Drive", $driveBox.SelectedItem, "-Iso", $isoBox.Text)
+    if ($moveBox.Checked) { $sdArgs += "-MoveOld" }
+    Start-Task "sdcard" "Copying to the SD card" $sdArgs
 })
 $nspButton.Add_Click({ Start-Task "nsp" "Making the home-menu icon" @("-Keys", $keysBox.Text, "-Picture", $picBox.Text) })
 $form.Add_FormClosing({
